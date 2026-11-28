@@ -771,11 +771,22 @@
 ### Step 24. GraphQL다운 사용
 > 요청 하나로 필요한 데이터를 한 번에, 서버는 요청된 것만 계산한다.
 
-- 처치 후 화면 갱신: 요청 6개(myQuests, quests, leaderboard, myAchievements, monster...)를 쿼리 하나로 합치기
-- 비싼 필드(업적 conditions 등)를 별도 리졸버로 분리해서, 요청하지 않으면 계산하지 않게 하기
-- 분리한 리졸버의 N+1은 DataLoader로 방어
-- Step 21-6 회고에서 나온 "장점을 못 써봤다"를 직접 체감하는 게 목표
+- **24-1.** 측정
+  - 처치 후 화면 갱신: HTTP 요청 수, 순차 await 왕복 횟수, 쿼리 수 기록 (before)
 
+- **24-2.** 쿼리 합치기 (클라이언트)
+  - 처치 후 loadQuests/loadLeaderboard/loadAchievements/syncSelection을 GraphQL 쿼리 하나로
+  - 서버 코드 변경 없이 HTML만 수정. 루트 필드 여러 개를 한 요청에 담는 것만으로 가능
+
+- **24-3.** 필드 리졸버 분리 (서버)
+  - 비싼 필드(업적 conditions 등)를 @DgsData로 분리, 요청하지 않으면 계산하지 않기
+  - 분리로 생기는 N+1은 DataLoader로 방어, 쿼리 수 회귀 테스트
+
+- **24-4.** 마무리
+  - before/after (요청 수, 왕복, 쿼리 수), 21-6 회고와 비교
+
+**학습 포인트**
+- GraphQL의 장점은 자동이 아니다: 클라이언트는 쿼리를 합쳐야 하고, 서버는 필드를 나눠야 한다
 ---
 
 ## 📁 프로젝트 구조 (목표)
