@@ -772,7 +772,9 @@
 > 요청 하나로 필요한 데이터를 한 번에, 서버는 요청된 것만 계산한다.
 
 - **24-1.** 측정
-  - 처치 후 화면 갱신: HTTP 요청 수, 순차 await 왕복 횟수, 쿼리 수 기록 (before)
+  - 처치 1회: HTTP 요청 6개 (attack + myQuests, quests, leaderboard, myAchievements, monster)
+  - 순차 왕복 5번 (myQuests ∥ quests만 병렬), localhost 기준 약 55ms
+  - localhost는 왕복 비용이 작아 시간보다 요청 수/왕복 수를 핵심 지표로 삼음
 
 - **24-2.** 쿼리 합치기 (클라이언트)
   - 처치 후 loadQuests/loadLeaderboard/loadAchievements/syncSelection을 GraphQL 쿼리 하나로
