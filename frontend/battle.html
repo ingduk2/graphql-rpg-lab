@@ -913,10 +913,7 @@
             // 전투 종료
             if (r.monsterDefeated) {
                 log('monster defeated.', 'dead');
-                await loadQuests();
-                await loadLeaderboard();
-                await loadAchievements();
-                await syncSelection();
+                await refreshAfterBattle();
                 return;
             }
             if (r.playerDefeated) {
@@ -994,10 +991,13 @@
                     if (r.playerDefeated) log('player has fallen. battle lost.', 'dead');
                     ws.close();
                     await loadPlayer();
-                    await loadQuests();
-                    await loadLeaderboard();
-                    await loadAchievements();
-                    if (r.monsterDefeated) await syncSelection();
+                    if (r.monsterDefeated) {
+                        await refreshAfterBattle();
+                    } else {
+                        await loadQuests();
+                        await loadLeaderboard();
+                        await loadAchievements();
+                    }
                     if (!r.playerDefeated) setButtonsDisabled(false);
                 }
             }
@@ -1094,6 +1094,25 @@
         el.textContent = sets && sets.length > 0
             ? `⚡ 세트 효과: ${sets.join(', ')}`
             : '';
+    }
+
+    async function refreshAfterBattle() {
+        const monsterId = document.getElementById('monsterSelect').value;
+        const data = await graphql(`{
+            myQuests { id questId status title progress { type currentCount targetCount } }
+            quests { id title description prerequisiteQuest { id title } }
+            leaderboard(limit: 10, sortBy: ${currentLeaderboardSort}) { rank playerId playerName level killCount }
+            myAchievements { id title description unlocked conditions { type targetCount currentCount } }
+            monster(id: ${monsterId}) { id name hp maxHp attackPower baseHp baseAttackPower }
+        }`);
+
+        myQuests = data.myQuests || [];
+        allQuests = data.quests || [];
+        renderCurrentTab();
+        renderLeaderboard(data.leaderboard || [], currentLeaderboardSort);
+        renderAchievements(data.myAchievements || []);
+        updateMonsterDisplay(data.monster);
+        setButtonsDisabled(false);
     }
 
     function init() {
