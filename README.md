@@ -776,9 +776,11 @@
   - 순차 왕복 5번 (myQuests ∥ quests만 병렬), localhost 기준 약 55ms
   - localhost는 왕복 비용이 작아 시간보다 요청 수/왕복 수를 핵심 지표로 삼음
 
-- **24-2.** 쿼리 합치기 (클라이언트)
-  - 처치 후 loadQuests/loadLeaderboard/loadAchievements/syncSelection을 GraphQL 쿼리 하나로
-  - 서버 코드 변경 없이 HTML만 수정. 루트 필드 여러 개를 한 요청에 담는 것만으로 가능
+- **24-2.** 쿼리 합치기
+  - 처치 후 myQuests/quests/leaderboard/myAchievements/monster를 단일 쿼리로 조회 (서버 코드 변경 없음)
+  - 요청 6 → 2, 순차 왕복 5 → 2 (드랍 없음 기준. 드랍/레벨업/퀘스트 완료 시 loadPlayer가 붙어 3)
+  - DB 쿼리 수는 그대로: 루트 필드마다 리졸버가 도는 건 같고, 줄어든 건 HTTP 왕복
+  - loadPlayer는 조건부라 합치지 않음 (항상 합치면 요청은 줄지만 불필요한 조회가 늘어나는 트레이드오프)
 
 - **24-3.** 필드 리졸버 분리 (서버)
   - 비싼 필드(업적 conditions 등)를 @DgsData로 분리, 요청하지 않으면 계산하지 않기
