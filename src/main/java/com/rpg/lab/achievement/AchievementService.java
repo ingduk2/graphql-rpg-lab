@@ -22,7 +22,7 @@ public class AchievementService {
     @Transactional(readOnly = true)
     public List<AchievementResponse> getMyAchievements(Long playerId) {
         Player player = playerReader.getById(playerId);
-        List<Achievement> achievements = achievementRepository.findAllWithConditions();
+        List<Achievement> achievements = achievementRepository.findAll();
         Set<Long> unlockedIds = playerAchievementRepository.findAchievementIdsByPlayerId(playerId);
         Map<AchievementType, Integer> currentCounts = currentCountFor(player);
 

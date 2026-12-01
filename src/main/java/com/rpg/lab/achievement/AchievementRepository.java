@@ -12,4 +12,6 @@ public interface AchievementRepository extends Repository<Achievement, Long> {
 
     @Query("SELECT a FROM Achievement a LEFT JOIN FETCH a.conditions")
     List<Achievement> findAllWithConditions();
+
+    List<Achievement> findAll();
 }

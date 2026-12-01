@@ -51,9 +51,7 @@ class AchievementServiceTest {
                     .orElseThrow();
 
             assertThat(result.unlocked()).isFalse();
-            assertThat(result.conditions())
-                    .extracting(AchievementConditionResponse::currentCount)
-                    .containsExactly(1);
+            assertThat(result.currentCounts()).containsEntry(AchievementType.LEVEL, 1);
         }
 
         @Test
