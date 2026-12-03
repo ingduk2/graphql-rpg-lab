@@ -783,14 +783,44 @@
   - loadPlayer는 조건부라 합치지 않음 (항상 합치면 요청은 줄지만 불필요한 조회가 늘어나는 트레이드오프)
 
 - **24-3.** 필드 리졸버 분리 (서버)
-  - 비싼 필드(업적 conditions 등)를 @DgsData로 분리, 요청하지 않으면 계산하지 않기
-  - 분리로 생기는 N+1은 DataLoader로 방어, 쿼리 수 회귀 테스트
+  - 업적 conditions를 AchievementResponse에서 빼고 @DgsData 필드 리졸버로 분리
+  - AchievementConditionDataLoader: 업적별 조건 조회를 IN 쿼리 1번으로 배치 (분리하자마자 생기는 N+1 방어)
+  - currentCount는 플레이어 상태라 부모 응답에 currentCounts를 담아 자식 리졸버로 전달 (스키마 비노출)
+  - getMyAchievements는 fetch join 제거, checkAndUnlockAchievements는 달성 판정에 항상 필요해 유지
+  - 결과
+
+    | 요청                                    | before (fetch join) | after (분리)           |
+        |---------------------------------------|---------------------|----------------------|
+    | `myAchievements { title }`            | 3 (조인 포함)           | 3 (조건 쿼리 없음)         |
+    | `myAchievements { title conditions }` | 3                   | 4 (업적 수와 무관하게 IN 1번) |
+
+  - 분리가 항상 이득은 아님: 거의 항상 요청되는 필드는 fetch join이 쿼리 1개 적다. battle.html은 항상 conditions를 요청하므로 실제 게임에선 손해. 가끔 요청되는 비싼 필드일 때 분리가 맞다
+  - DataLoader를 supplyAsync → 동기(completedFuture)로 변경
+    - supplyAsync 기본 풀(ForkJoinPool.commonPool)은 CPU 작업용이라 블로킹 JDBC를 올리면 안 됨
+    - 별도 스레드에서 돌아 테스트 트랜잭션 안의 미커밋 데이터를 못 보는 문제를 실제로 확인 (조건이 빈 리스트로 옴)
+    - 배치 여부는 load()가 호출되는 시점이 결정하므로 동기로 바꿔도 배치는 유지됨
+  - 회귀 테스트: 업적 1개 vs 20개에서 조건 포함 조회 쿼리 수 동일
 
 - **24-4.** 마무리
-  - before/after (요청 수, 왕복, 쿼리 수), 21-6 회고와 비교
+  - 처치 후 화면 갱신
+
+    |                 | before | after |
+        |-----------------|--------|-------|
+    | HTTP 요청 (드랍 없음) | 6      | 2     |
+    | 순차 왕복 (드랍 없음)   | 5      | 2     |
+    | DB 쿼리 수         | 동일     | 동일    |
+
+  - 21-6 회고와 비교
+    - "필드를 골라도 서버는 다 만든다" → 리졸버를 분리한 필드는 요청하지 않으면 실행되지 않음을 로그로 확인
+    - "요청 6개를 따로 보내는 REST식 사용" → 서버 변경 없이 쿼리 하나로 합쳐 요청 6 → 2
+    - 두 장점 모두 자동으로 생기지 않았다. 클라이언트는 쿼리를 합쳐야 했고, 서버는 필드를 나누고 DataLoader로 N+1을 막아야 했다
 
 **학습 포인트**
 - GraphQL의 장점은 자동이 아니다: 클라이언트는 쿼리를 합쳐야 하고, 서버는 필드를 나눠야 한다
+- 쿼리 합치기는 HTTP 왕복을 줄이고, 필드 분리는 서버 계산을 줄인다. 둘은 다른 문제를 푼다
+- 필드를 분리하면 N+1이 바로 생긴다. DataLoader는 선택이 아니라 세트다
+- 항상 쓰는 필드는 fetch join, 가끔 쓰는 비싼 필드는 분리. 같은 서비스 안에서도 메서드마다 판단이 다르다
+- 블로킹 I/O를 commonPool(supplyAsync 기본)에 올리지 않는다
 ---
 
 ## 📁 프로젝트 구조 (목표)
