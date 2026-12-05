@@ -826,10 +826,40 @@
 ### Step 25. 인증/인가
 > "누구냐"와 "뭘 할 수 있냐"를 나눈다.
 
-- 지금은 X-Player-Id 헤더만 바꾸면 다른 플레이어로 행동할 수 있음 → 진짜 인증으로 교체
-- 역할(PLAYER / ADMIN) 기반 인가
-- GraphQL 필드 단위 인가: 같은 타입이라도 요청자에 따라 볼 수 있는 필드가 다르게
-- 인증 실패/권한 없음 에러를 ErrorCode 형식으로 응답
+- **25-1.** 구멍 재현
+  - X-Player-Id 헤더 위조로 다른 플레이어 조작
+  - battleEvents(playerId) 인자로 다른 플레이어 자동 전투
+  - player(id)로 다른 플레이어의 골드/인벤토리 조회
+  - 잘못된 헤더 값(숫자 아님) → INTERNAL_ERROR
+  - 현재 동작을 테스트로 고정하고, 고친 뒤 기대값을 뒤집는다
+
+- **25-2.** 계정과 토큰
+  - Player에 비밀번호(BCrypt 해시) 추가, createPlayer에 password 입력
+  - login(name, password) mutation → JWT 발급 (subject = playerId, role = PLAYER / ADMIN)
+  - 어드민 계정은 data.sql 시드
+
+- **25-3.** Spring Security 연결
+  - oauth2-resource-server로 Authorization: Bearer 토큰 검증
+  - PlayerContext를 헤더가 아닌 인증 정보(SecurityContext)에서 생성, X-Player-Id 제거
+  - WebSocket: connection_init payload로 토큰 전달, battleEvents의 playerId 인자 제거
+
+- **25-4.** 인가
+  - 역할 기반: @PreAuthorize로 ADMIN 전용 작업 (Step 26 준비)
+  - 필드 단위: Player.gold, inventory 등은 본인 또는 ADMIN만 조회
+
+- **25-5.** 에러 응답
+  - UNAUTHENTICATED(토큰 없음/만료/위조), FORBIDDEN(권한 없음)을 ErrorCode 형식으로
+
+- **25-6.** HTML
+  - 로그인 화면, 토큰 저장, Authorization 헤더 및 WS payload 전송
+
+- **25-7.** 마무리
+  - 25-1의 구멍이 전부 막혔는지 확인, 학습 포인트 정리
+
+**학습 포인트**
+- 클라이언트가 보낸 "나는 누구다"를 그대로 믿으면 안 된다. 서명된 토큰으로 서버가 검증한다
+- 인증(누구냐)과 인가(뭘 할 수 있냐)는 다른 문제다
+- GraphQL은 엔드포인트가 하나라 URL 단위 권한 설정이 안 통한다. 리졸버/필드 단위로 인가해야 한다
 
 ---
 
