@@ -827,11 +827,11 @@
 > "누구냐"와 "뭘 할 수 있냐"를 나눈다.
 
 - **25-1.** 구멍 재현
-  - X-Player-Id 헤더 위조로 다른 플레이어 조작
-  - battleEvents(playerId) 인자로 다른 플레이어 자동 전투
-  - player(id)로 다른 플레이어의 골드/인벤토리 조회
-  - 잘못된 헤더 값(숫자 아님) → INTERNAL_ERROR
-  - 현재 동작을 테스트로 고정하고, 고친 뒤 기대값을 뒤집는다
+  - 테스트로 고정 (AuthHoleTest): 헤더 위조로 다른 플레이어 아이템 판매, 인증 없이 다른 플레이어 골드/인벤토리 조회
+  - 직접 확인
+    - battleEvents(playerId): 헤더 없이도 서비스까지 진입 (인자로 받은 playerId를 그대로 사용)
+    - X-Player-Id: abc → 컨텍스트 생성 단계 NumberFormatException, GraphQL 응답이 아닌 HTTP 500
+  - 추가 발견: GlobalExceptionHandler가 errorType을 지정하지 않아 NOT_FOUND 등 클라이언트 오류가 UNAVAILABLE/SERVICE_ERROR로 분류됨 → 25-5에서 함께 수정
 
 - **25-2.** 계정과 토큰
   - Player에 비밀번호(BCrypt 해시) 추가, createPlayer에 password 입력
