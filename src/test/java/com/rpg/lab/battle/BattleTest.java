@@ -3,6 +3,7 @@ package com.rpg.lab.battle;
 import com.rpg.lab.fixture.InventoryFixture;
 import com.rpg.lab.fixture.ItemFixture;
 import com.rpg.lab.fixture.MonsterFixture;
+import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.inventory.Inventory;
 import com.rpg.lab.inventory.InventoryItem;
 import com.rpg.lab.item.Item;
@@ -26,7 +27,7 @@ class BattleTest {
 
     @BeforeEach
     void setUp() {
-        player = Player.create("user1");
+        player = PlayerFixture.create();
         inventory = Inventory.create(player);
         slime = Monster.create("슬라임", 30, 5, 20);
         orc = Monster.create("오크", 100, 20, 80);

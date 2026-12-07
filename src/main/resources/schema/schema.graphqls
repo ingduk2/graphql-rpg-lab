@@ -49,6 +49,7 @@ type Subscription {
 
 input CreatePlayerInput {
     name: String!
+    password: String!
 }
 
 type DroppedItem {

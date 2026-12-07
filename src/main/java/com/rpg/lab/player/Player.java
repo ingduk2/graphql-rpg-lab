@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Objects;
 
@@ -20,6 +21,9 @@ public class Player {
 
     @Column(nullable = false)
     private String name;
+
+    @Column(nullable = false)
+    private String password;   // 해시만 저장
 
     @Column(nullable = false)
     private int level;
@@ -49,9 +53,10 @@ public class Player {
     @Column(nullable = false)
     private int gold;
 
-    public static Player create(String name) {
+    public static Player create(String name, String encodedPassword) {
         Player player = new Player();
         player.name = Objects.requireNonNull(name);
+        player.password = Objects.requireNonNull(encodedPassword);
         player.level = PlayerDefaults.LEVEL;
         player.hp = PlayerDefaults.HP;
         player.maxHp = PlayerDefaults.MAX_HP;
@@ -62,6 +67,10 @@ public class Player {
         player.killCount = 0;
         player.gold = 0;
         return player;
+    }
+
+    public boolean matchesPassword(String rawPassword, PasswordEncoder encoder) {
+        return encoder.matches(rawPassword, this.password);
     }
 
     public void syncHp(int hp) {

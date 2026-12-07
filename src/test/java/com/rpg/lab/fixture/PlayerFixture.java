@@ -5,6 +5,6 @@ import com.rpg.lab.player.Player;
 public class PlayerFixture {
 
     public static Player create() {
-        return Player.create("테스터");
+        return Player.create("테스터", "{noop}test");
     }
 }

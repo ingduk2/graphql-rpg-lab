@@ -1,10 +1,12 @@
 package com.rpg.lab.player;
 
+import com.rpg.lab.exception.DuplicatePlayerNameException;
 import com.rpg.lab.exception.EntityNotFoundException;
 import com.rpg.lab.inventory.Inventory;
 import com.rpg.lab.inventory.InventoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,7 @@ public class PlayerService {
 
     private final PlayerRepository playerRepository;
     private final InventoryRepository inventoryRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public List<PlayerResponse> getPlayers() {
         return playerRepository.findAll().stream()
@@ -47,8 +50,12 @@ public class PlayerService {
     }
 
     @Transactional
-    public PlayerResponse createPlayer(String name) {
-        Player savedPlayer = playerRepository.save(Player.create(name));
+    public PlayerResponse createPlayer(String name, String rawPassword) {
+        if (playerRepository.existsByName(name)) {
+            throw new DuplicatePlayerNameException("Player name already exists: " + name);
+        }
+
+        Player savedPlayer = playerRepository.save(Player.create(name, passwordEncoder.encode(rawPassword)));
         inventoryRepository.save(Inventory.create(savedPlayer));
         return PlayerResponse.from(savedPlayer);
     }

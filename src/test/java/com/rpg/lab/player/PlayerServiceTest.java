@@ -1,5 +1,6 @@
 package com.rpg.lab.player;
 
+import com.rpg.lab.exception.DuplicatePlayerNameException;
 import com.rpg.lab.exception.EntityNotFoundException;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.inventory.InventoryRepository;
@@ -9,6 +10,7 @@ import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
@@ -23,6 +25,7 @@ class PlayerServiceTest {
     private final PlayerService sut;
     private final PlayerRepository playerRepository;
     private final InventoryRepository inventoryRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Nested
     class GetPlayers {
@@ -75,7 +78,7 @@ class PlayerServiceTest {
         @Test
         @DisplayName("플레이어를 생성하면 초기 스탯으로 응답이 만들어진다")
         void test1() {
-            PlayerResponse result = sut.createPlayer("테스트유저");
+            PlayerResponse result = sut.createPlayer("테스트유저", "password");
 
             SoftAssertions.assertSoftly(softly -> {
                 softly.assertThat(result.id()).isNotNull();
@@ -93,9 +96,28 @@ class PlayerServiceTest {
         @Test
         @DisplayName("생성 시 Inventory 도 함께 만들어진다")
         void test2() {
-            PlayerResponse result = sut.createPlayer("테스트유저");
+            PlayerResponse result = sut.createPlayer("테스트유저", "password");
 
             assertThat(inventoryRepository.findByPlayerId(result.id())).isPresent();
+        }
+
+        @Test
+        @DisplayName("비밀번호는 해시로 저장되고 평문과 매칭된다")
+        void test3() {
+            PlayerResponse result = sut.createPlayer("해시테스트", "password");
+
+            Player saved = playerRepository.findById(result.id()).orElseThrow();
+            assertThat(saved.getPassword()).isNotEqualTo("password");
+            assertThat(saved.matchesPassword("password", passwordEncoder)).isTrue();
+        }
+
+        @Test
+        @DisplayName("이미 있는 이름으로 생성하면 DuplicatePlayerNameException")
+        void test4() {
+            sut.createPlayer("중복이름", "password");
+
+            assertThatThrownBy(() -> sut.createPlayer("중복이름", "password"))
+                    .isInstanceOf(DuplicatePlayerNameException.class);
         }
     }
 

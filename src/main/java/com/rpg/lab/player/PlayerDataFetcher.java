@@ -43,6 +43,6 @@ public class PlayerDataFetcher {
 
     @DgsMutation
     public PlayerResponse createPlayer(@InputArgument CreatePlayerInput input) {
-        return playerService.createPlayer(input.name());
+        return playerService.createPlayer(input.name(), input.password());
     }
 }

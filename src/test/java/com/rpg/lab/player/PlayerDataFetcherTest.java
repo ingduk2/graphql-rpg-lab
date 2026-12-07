@@ -2,6 +2,7 @@ package com.rpg.lab.player;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
+import com.rpg.lab.exception.ErrorCode;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.inventory.InventoryRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
@@ -114,7 +115,7 @@ class PlayerDataFetcherTest {
             Integer level = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
                     """
                             mutation {
-                                createPlayer(input: { name: "테스트유저" }) { level exp }
+                                createPlayer(input: { name: "테스트유저", password: "password"}) { level exp }
                             }
                             """,
                     "data.createPlayer.level",
@@ -130,7 +131,7 @@ class PlayerDataFetcherTest {
             String id = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
                     """
                             mutation {
-                                createPlayer(input: { name: "테스트유저" }) { id }
+                                createPlayer(input: { name: "테스트유저", password: "password"}) { id }
                             }
                             """,
                     "data.createPlayer.id",
@@ -138,6 +139,21 @@ class PlayerDataFetcherTest {
             );
 
             assertThat(inventoryRepository.findByPlayerId(Long.parseLong(id))).isPresent();
+        }
+
+        @Test
+        @DisplayName("이미 있는 이름으로 생성하면 DUPLICATE_PLAYER_NAME 에러 코드가 내려온다")
+        void test3() {
+            String mutation = """
+                mutation { createPlayer(input: { name: "중복이름", password: "password" }) { id } }
+            """;
+            dgsQueryExecutor.execute(mutation);
+
+            ExecutionResult result = dgsQueryExecutor.execute(mutation);
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.DUPLICATE_PLAYER_NAME.name())
+                    .containsEntry("userMessage", ErrorCode.DUPLICATE_PLAYER_NAME.getUserMessage());
         }
     }
 

@@ -13,4 +13,5 @@ public interface PlayerRepository extends Repository<Player, Long> {
     void deleteById(Long id);
     List<Player> findAllByOrderByLevelDescExpDesc(Limit limit);
     List<Player> findAllByOrderByKillCountDesc(Limit limit);
+    boolean existsByName(String name);
 }

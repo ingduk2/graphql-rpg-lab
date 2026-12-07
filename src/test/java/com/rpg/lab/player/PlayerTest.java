@@ -1,6 +1,7 @@
 package com.rpg.lab.player;
 
 import com.rpg.lab.exception.InsufficientGoldException;
+import com.rpg.lab.fixture.PlayerFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ class PlayerTest {
         @Test
         @DisplayName("레벨업 기준치 미만이면 레벨이 유지된다")
         void test1() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             player.gainExp(50);
 
@@ -27,7 +28,7 @@ class PlayerTest {
         @Test
         @DisplayName("기준치 이상이면 레벨업하고 초과 경험치는 이월된다")
         void test2() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             player.gainExp(150);
 
@@ -38,7 +39,7 @@ class PlayerTest {
         @Test
         @DisplayName("레벨업 시 스탯이 상승하고 HP가 풀피로 회복된")
         void test3() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
             int beforeAttack = player.getAttack();
 
             player.gainExp(100);
@@ -50,7 +51,7 @@ class PlayerTest {
         @Test
         @DisplayName("연속 레벨업이 가능하다")
         void test4() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             int levelUps = player.gainExp(350);
 
@@ -61,7 +62,7 @@ class PlayerTest {
         @Test
         @DisplayName("레벨이 오를수록 필요 경험치는 늘어나지만 레벨당 증가폭은 일정하다")
         void test5() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
             int lv1 = player.expToNextLevel();
             player.gainExp(lv1);
             int lv2 = player.expToNextLevel();
@@ -79,7 +80,7 @@ class PlayerTest {
         @Test
         @DisplayName("처치 시 killCount 가 1 증가한다")
         void test1() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             player.increaseKillCount();
 
@@ -89,7 +90,7 @@ class PlayerTest {
         @Test
         @DisplayName("여러 번 처치하면 그만큼 누적된다")
         void test2() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             int killCount = 10;
             for (int i = 0; i < killCount; i++) {
@@ -106,7 +107,7 @@ class PlayerTest {
         @Test
         @DisplayName("골드를 획득하면 누적된다")
         void test1() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             player.gainGold(50);
             player.gainGold(30);
@@ -121,7 +122,7 @@ class PlayerTest {
         @Test
         @DisplayName("골드가 충분하면 차감된다")
         void test1() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
             player.gainGold(100);
 
             player.spendGold(30);
@@ -132,7 +133,7 @@ class PlayerTest {
         @Test
         @DisplayName("골드가 부족하면 InsufficientGoldException 이 발생한다")
         void test2() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
             player.gainGold(10);
 
             assertThatThrownBy(() -> player.spendGold(50))
@@ -142,7 +143,7 @@ class PlayerTest {
         @Test
         @DisplayName("정확히 보유한 만큼 쓰면 0이 된다")
         void test3() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
             player.gainGold(50);
 
             player.spendGold(50);
@@ -157,7 +158,7 @@ class PlayerTest {
         @Test
         @DisplayName("회복하면 hp 가 오르고 실제 회복량을 반환한다")
         void test1() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
             player.syncHp(50);
 
             int result = player.heal(30);
@@ -169,7 +170,7 @@ class PlayerTest {
         @Test
         @DisplayName("최대 hp 를 넘지 않고, 넘친 만큼은 회복량에서 빠진다")
         void test2() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
             player.syncHp(90);
 
             int result = player.heal(30);
@@ -181,7 +182,7 @@ class PlayerTest {
         @Test
         @DisplayName("이미 풀피면 회복량은 0이다")
         void test3() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             int result = player.heal(30);
 
@@ -192,7 +193,7 @@ class PlayerTest {
         @Test
         @DisplayName("회복량이 0 이하면 IllegalArgumentException")
         void test4() {
-            Player player = Player.create("user1");
+            Player player = PlayerFixture.create();
 
             assertThatThrownBy(() -> player.heal(0))
                     .isInstanceOf(IllegalArgumentException.class);
