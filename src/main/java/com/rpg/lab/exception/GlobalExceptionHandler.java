@@ -42,6 +42,10 @@ public class GlobalExceptionHandler extends DefaultDataFetcherExceptionHandler {
             return CompletableFuture.completedFuture(buildResult(e, ErrorCode.MAX_ENHANCE_LEVEL, handlerParameters));
         }
 
+        if (exception instanceof DuplicatePlayerNameException e) {
+            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.DUPLICATE_PLAYER_NAME, handlerParameters));
+        }
+
         return CompletableFuture.completedFuture(buildResult(exception, ErrorCode.INTERNAL_ERROR, handlerParameters));
     }
 
