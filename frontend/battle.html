@@ -400,6 +400,7 @@
     <div class="create-screen" id="createScreen">
         <div class="prompt">ENTER YOUR NAME, HERO</div>
         <input type="text" id="playerNameInput" placeholder="HERO NAME" maxlength="20">
+        <input type="password" id="playerPasswordInput" placeholder="PASSWORD" maxlength="30">
         <button onclick="createPlayer()">▶ START GAME</button>
     </div>
 
@@ -812,8 +813,9 @@
 
     async function createPlayer() {
         const name = document.getElementById('playerNameInput').value.trim();
-        if (!name) return;
-        const data = await graphql(`mutation { createPlayer(input: { name: "${name}" }) { id name } }`);
+        const password = document.getElementById('playerPasswordInput').value;
+        if (!name || !password) return;
+        const data = await graphql(`mutation { createPlayer(input: { name: "${name}", password: "${password}" }) { id name } }`);
         playerId = data.createPlayer.id;
         localStorage.setItem(PLAYER_ID_KEY, playerId);
         showBattleScreen();
@@ -1121,9 +1123,11 @@
             playerId = savedId;
             showBattleScreen();
         }
-        document.getElementById('playerNameInput').addEventListener('keydown', e => {
-            if (e.key === 'Enter') createPlayer();
-        });
+        ['playerNameInput', 'playerPasswordInput'].forEach(id =>
+            document.getElementById(id).addEventListener('keydown', e => {
+                if (e.key === 'Enter') createPlayer();
+            })
+        );
     }
 
     init();
