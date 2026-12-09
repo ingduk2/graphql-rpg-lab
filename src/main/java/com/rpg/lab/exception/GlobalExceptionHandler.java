@@ -46,6 +46,10 @@ public class GlobalExceptionHandler extends DefaultDataFetcherExceptionHandler {
             return CompletableFuture.completedFuture(buildResult(e, ErrorCode.DUPLICATE_PLAYER_NAME, handlerParameters));
         }
 
+        if (exception instanceof InvalidCredentialsException e) {
+            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.INVALID_CREDENTIALS, handlerParameters));
+        }
+
         return CompletableFuture.completedFuture(buildResult(exception, ErrorCode.INTERNAL_ERROR, handlerParameters));
     }
 

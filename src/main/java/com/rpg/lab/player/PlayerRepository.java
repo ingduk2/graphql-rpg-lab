@@ -14,4 +14,5 @@ public interface PlayerRepository extends Repository<Player, Long> {
     List<Player> findAllByOrderByLevelDescExpDesc(Limit limit);
     List<Player> findAllByOrderByKillCountDesc(Limit limit);
     boolean existsByName(String name);
+    Optional<Player> findByName(String name);
 }

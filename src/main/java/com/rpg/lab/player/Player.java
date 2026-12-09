@@ -26,6 +26,10 @@ public class Player {
     private String password;   // 해시만 저장
 
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private PlayerRole role;
+
+    @Column(nullable = false)
     private int level;
 
     @Column(nullable = false)
@@ -57,6 +61,7 @@ public class Player {
         Player player = new Player();
         player.name = Objects.requireNonNull(name);
         player.password = Objects.requireNonNull(encodedPassword);
+        player.role =PlayerRole.PLAYER;
         player.level = PlayerDefaults.LEVEL;
         player.hp = PlayerDefaults.HP;
         player.maxHp = PlayerDefaults.MAX_HP;

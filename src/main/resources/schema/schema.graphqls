@@ -41,6 +41,9 @@ type Mutation {
     # Battle
     attack(monsterId: ID!, currentMonsterHp: Int!): BattleResult!
     flee(monsterId: ID!): BattleResult!
+
+    # Auth
+    login(name: String!, password: String!): LoginResponse!
 }
 
 type Subscription {
@@ -245,4 +248,9 @@ type AchievementConditionResponse {
 enum AchievementType {
     KILL_COUNT
     LEVEL
+}
+
+type LoginResponse {
+    token: String!
+    playerId: ID!
 }

@@ -17,6 +17,7 @@ public enum ErrorCode {
     INVALID_ITEM_OPERATION("이 아이템에는 사용할 수 없는 동작입니다."),
     MAX_ENHANCE_LEVEL("이미 최대 강화 단계입니다."),
     DUPLICATE_PLAYER_NAME("이미 사용 중인 이름입니다."),
+    INVALID_CREDENTIALS("이름 또는 비밀번호가 올바르지 않습니다."),
     QUERY_TOO_DEEP("요청이 너무 깊게 중첩되어 있습니다."),
     QUERY_TOO_COMPLEX("요청이 너무 복잡합니다.");
 
