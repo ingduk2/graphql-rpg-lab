@@ -74,6 +74,16 @@ public class Player {
         return player;
     }
 
+    public static Player createAdmin(String name, String encodedPassword) {
+        Player admin = create(name, encodedPassword);
+        admin.role = PlayerRole.ADMIN;
+        return admin;
+    }
+
+    public boolean isAdmin() {
+        return role == PlayerRole.ADMIN;
+    }
+
     public boolean matchesPassword(String rawPassword, PasswordEncoder encoder) {
         return encoder.matches(rawPassword, this.password);
     }
