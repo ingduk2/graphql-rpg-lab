@@ -834,9 +834,14 @@
   - 추가 발견: GlobalExceptionHandler가 errorType을 지정하지 않아 NOT_FOUND 등 클라이언트 오류가 UNAVAILABLE/SERVICE_ERROR로 분류됨 → 25-5에서 함께 수정
 
 - **25-2.** 계정과 토큰
-  - Player에 비밀번호(BCrypt 해시) 추가, createPlayer에 password 입력
-  - login(name, password) mutation → JWT 발급 (subject = playerId, role = PLAYER / ADMIN)
-  - 어드민 계정은 data.sql 시드
+  - 비밀번호: spring-security-crypto의 DelegatingPasswordEncoder로 해시 저장, 이름 unique
+    - starter-security는 넣으면 모든 요청이 막히므로 25-3까지 보류, 필요한 라이브러리만 추가
+  - 로그인: login(name, password) → HS256 JWT (sub = playerId, role claim, 만료 1시간)
+    - 이름 없음/비밀번호 불일치를 같은 INVALID_CREDENTIALS로 응답 (계정 열거 방지)
+    - 남은 틈: 이름이 없으면 BCrypt 비교를 건너뛰어 응답 시간 차이 발생 (타이밍 공격)
+    - JWT payload는 서명일 뿐 암호화가 아님: 누구나 읽을 수 있으므로 민감 정보 금지
+  - 어드민: data.sql 대신 ApplicationRunner로 생성 (해시 수동 관리/평문 커밋 회피), 테스트 프로필에선 비활성화
+  - 추가 발견: 커밋 시 ErrorCode/핸들러 누락으로 컴파일 안 되는 커밋을 push → fix 커밋으로 보완, 이후 staged 상태로 테스트 후 커밋
 
 - **25-3.** Spring Security 연결
   - oauth2-resource-server로 Authorization: Bearer 토큰 검증
