@@ -1,5 +1,6 @@
 package com.rpg.lab.auth;
 
+import com.rpg.lab.config.AdminProperties;
 import com.rpg.lab.player.PlayerRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ class AdminAccountInitializerTest {
     }
 
     private AdminAccountInitializer initializer(String name, String password) {
-        return new AdminAccountInitializer(playerRepository, passwordEncoder, name, password);
+        AdminProperties adminProperties = new AdminProperties(true, name, password);
+        return new AdminAccountInitializer(playerRepository, passwordEncoder, adminProperties);
     }
 }
