@@ -844,9 +844,16 @@
   - 추가 발견: 커밋 시 ErrorCode/핸들러 누락으로 컴파일 안 되는 커밋을 push → fix 커밋으로 보완, 이후 staged 상태로 테스트 후 커밋
 
 - **25-3.** Spring Security 연결
-  - oauth2-resource-server로 Authorization: Bearer 토큰 검증
-  - PlayerContext를 헤더가 아닌 인증 정보(SecurityContext)에서 생성, X-Player-Id 제거
-  - WebSocket: connection_init payload로 토큰 전달, battleEvents의 playerId 인자 제거
+  - 커밋 순서 (①~② 사이 게임 일시 중단, X-Player-Id fallback은 구멍이라 두지 않음)
+    1. Security 설정 + 토큰 기반 PlayerContext + X-Player-Id 제거 + 테스트 전환
+    2. HTML: 로그인 화면, Authorization 헤더
+    3. WebSocket: connection_init payload로 토큰 전달, battleEvents의 playerId 인자 제거
+    4. AuthHoleTest 기대값 뒤집기
+  - HTTP 레벨에선 /graphql을 막지 않음: 토큰이 있으면 검증(위조/만료 401), 없으면 익명 통과
+    - login, createPlayer는 토큰 없이 호출해야 하고, GraphQL은 URL 하나라 경로로 구분 불가
+    - "로그인 필요" 판정은 리졸버에서 (PlayerContext.requirePlayerId → UNAUTHENTICATED)
+  - 테스트: DgsQueryExecutor는 HTTP 필터 체인을 거치지 않아 Bearer 헤더가 무시됨
+    → TestAuth.loginAs로 SecurityContext 직접 세팅, @AfterEach에서 logout (ThreadLocal 누수 방지)
 
 - **25-4.** 인가
   - 역할 기반: @PreAuthorize로 ADMIN 전용 작업 (Step 26 준비)
