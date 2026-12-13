@@ -2,7 +2,6 @@ package com.rpg.lab.quest;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
-import com.rpg.lab.config.PlayerContextBuilder;
 import com.rpg.lab.fixture.MonsterFixture;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.fixture.QuestFixture;
@@ -11,6 +10,7 @@ import com.rpg.lab.monster.MonsterRepository;
 import com.rpg.lab.player.Player;
 import com.rpg.lab.player.PlayerRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
+import com.rpg.lab.testsupport.TestAuth;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,6 +31,7 @@ class QuestDataFetcherTest {
     private final QuestRepository questRepository;
     private final PlayerRepository playerRepository;
     private final MonsterRepository monsterRepository;
+    private final TestAuth testAuth;
 
     private Player player;
     private HttpHeaders headers;
@@ -38,8 +39,8 @@ class QuestDataFetcherTest {
     @BeforeEach
     void setUp() {
         player = playerRepository.save(PlayerFixture.create());
+        testAuth.loginAs(player);
         headers = new HttpHeaders();
-        headers.add(PlayerContextBuilder.X_PLAYER_ID, String.valueOf(player.getId()));
     }
 
     @Nested
@@ -135,7 +136,7 @@ class QuestDataFetcherTest {
                             """.formatted(quest.getId()),
                     "data.completeQuest.status",
                     Collections.emptyMap(),
-                    new TypeRef<String>() {},
+                    new TypeRef<>() {},
                     headers
             );
 

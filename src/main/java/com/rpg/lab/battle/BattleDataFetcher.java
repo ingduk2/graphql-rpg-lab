@@ -21,7 +21,7 @@ public class BattleDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        Long playerId = context.playerId();
+        Long playerId = context.requirePlayerId();
         return battleService.attack(playerId, monsterId, currentMonsterHp);
     }
 
@@ -31,7 +31,7 @@ public class BattleDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        Long playerId = context.playerId();
+        Long playerId = context.requirePlayerId();
         return battleService.flee(playerId, monsterId);
     }
 }

@@ -1,5 +1,6 @@
 package com.rpg.lab.testsupport;
 
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
@@ -16,5 +17,6 @@ import java.lang.annotation.Target;
 @Import(RpgTestConfiguration.class)
 @SpringBootTest
 @Transactional
+@ExtendWith(SecurityContextCleanupExtension.class)
 public @interface IntegrationTest {
 }

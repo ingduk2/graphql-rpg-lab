@@ -21,7 +21,7 @@ public class QuestDataFetcher {
     @DgsQuery
     public List<PlayerQuestResponse> myQuests(DgsDataFetchingEnvironment dfe) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return questService.getMyQuests(context.playerId());
+        return questService.getMyQuests(context.requirePlayerId());
     }
 
     @DgsMutation
@@ -30,7 +30,7 @@ public class QuestDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return questService.acceptQuest(context.playerId(), questId);
+        return questService.acceptQuest(context.requirePlayerId(), questId);
     }
 
     @DgsMutation
@@ -39,6 +39,6 @@ public class QuestDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return questService.completeQuest(context.playerId(), questId);
+        return questService.completeQuest(context.requirePlayerId(), questId);
     }
 }

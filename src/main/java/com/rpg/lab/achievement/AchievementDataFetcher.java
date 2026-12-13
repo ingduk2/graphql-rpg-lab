@@ -21,7 +21,7 @@ public class AchievementDataFetcher {
     @DgsQuery
     public List<AchievementResponse> myAchievements(DgsDataFetchingEnvironment dfe) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return achievementService.getMyAchievements(context.playerId());
+        return achievementService.getMyAchievements(context.requirePlayerId());
     }
 
     @DgsData(parentType = "AchievementResponse", field = "conditions")

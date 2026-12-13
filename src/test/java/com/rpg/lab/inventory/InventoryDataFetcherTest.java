@@ -2,7 +2,7 @@ package com.rpg.lab.inventory;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
-import com.rpg.lab.config.PlayerContextBuilder;
+import com.rpg.lab.testsupport.TestAuth;
 import com.rpg.lab.exception.ErrorCode;
 import com.rpg.lab.fixture.ItemFixture;
 import com.rpg.lab.fixture.PlayerFixture;
@@ -13,10 +13,7 @@ import com.rpg.lab.player.PlayerRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
 import graphql.ExecutionResult;
 import lombok.RequiredArgsConstructor;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.springframework.http.HttpHeaders;
 
 import java.util.Collections;
@@ -32,6 +29,7 @@ class InventoryDataFetcherTest {
     private final ItemRepository itemRepository;
     private final PlayerRepository playerRepository;
     private final InventoryRepository inventoryRepository;
+    private final TestAuth testAuth;
 
     private Player player;
     private Inventory inventory;
@@ -41,8 +39,8 @@ class InventoryDataFetcherTest {
     void setUp() {
         player = playerRepository.save(PlayerFixture.create());
         inventory = inventoryRepository.save(Inventory.create(player));
+        testAuth.loginAs(player);
         headers = new HttpHeaders();
-        headers.add(PlayerContextBuilder.X_PLAYER_ID, String.valueOf(player.getId()));
     }
 
     @Nested
@@ -206,7 +204,8 @@ class InventoryDataFetcherTest {
                     headers
             );
 
-            assertThat(result.getErrors()).isNotEmpty();
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.INSUFFICIENT_GOLD.name());
         }
 
         @Test

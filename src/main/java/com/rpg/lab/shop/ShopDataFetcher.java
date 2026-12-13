@@ -25,6 +25,6 @@ public class ShopDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return shopService.buyItem(context.playerId(), shopItemId);
+        return shopService.buyItem(context.requirePlayerId(), shopItemId);
     }
 }

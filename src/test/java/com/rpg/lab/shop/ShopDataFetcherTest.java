@@ -2,7 +2,6 @@ package com.rpg.lab.shop;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
-import com.rpg.lab.config.PlayerContextBuilder;
 import com.rpg.lab.fixture.ItemFixture;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.inventory.Inventory;
@@ -12,6 +11,7 @@ import com.rpg.lab.item.ItemRepository;
 import com.rpg.lab.player.Player;
 import com.rpg.lab.player.PlayerRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
+import com.rpg.lab.testsupport.TestAuth;
 import graphql.ExecutionResult;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +34,7 @@ class ShopDataFetcherTest {
     private final ItemRepository itemRepository;
     private final PlayerRepository playerRepository;
     private final InventoryRepository inventoryRepository;
+    private final TestAuth testAuth;
 
     private Player player;
     private HttpHeaders headers;
@@ -42,8 +43,8 @@ class ShopDataFetcherTest {
     void setUp() {
         player = playerRepository.save(PlayerFixture.create());
         inventoryRepository.save(Inventory.create(player));
+        testAuth.loginAs(player);
         headers = new HttpHeaders();
-        headers.add(PlayerContextBuilder.X_PLAYER_ID, String.valueOf(player.getId()));
     }
 
     @Nested

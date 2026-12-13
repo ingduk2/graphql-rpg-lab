@@ -2,12 +2,12 @@ package com.rpg.lab.achievement;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
-import com.rpg.lab.config.PlayerContextBuilder;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.player.Player;
 import com.rpg.lab.player.PlayerRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
 import com.rpg.lab.testsupport.QueryCounter;
+import com.rpg.lab.testsupport.TestAuth;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +28,7 @@ class AchievementDataFetcherTest {
     private final AchievementRepository achievementRepository;
     private final PlayerRepository playerRepository;
     private final QueryCounter queryCounter;
+    private final TestAuth testAuth;
 
     private Player player;
     private HttpHeaders headers;
@@ -35,8 +36,8 @@ class AchievementDataFetcherTest {
     @BeforeEach
     void setUp() {
         player = playerRepository.save(PlayerFixture.create());
+        testAuth.loginAs(player);
         headers = new HttpHeaders();
-        headers.add(PlayerContextBuilder.X_PLAYER_ID, String.valueOf(player.getId()));
     }
 
     @Nested

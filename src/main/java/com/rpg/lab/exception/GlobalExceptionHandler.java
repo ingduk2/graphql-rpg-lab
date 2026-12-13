@@ -50,6 +50,10 @@ public class GlobalExceptionHandler extends DefaultDataFetcherExceptionHandler {
             return CompletableFuture.completedFuture(buildResult(e, ErrorCode.INVALID_CREDENTIALS, handlerParameters));
         }
 
+        if (exception instanceof UnauthenticatedException e) {
+            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.UNAUTHENTICATED, handlerParameters));
+        }
+
         return CompletableFuture.completedFuture(buildResult(exception, ErrorCode.INTERNAL_ERROR, handlerParameters));
     }
 

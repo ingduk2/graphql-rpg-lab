@@ -32,6 +32,6 @@ public class MonsterDataFetcher {
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
 
-        return monsterService.getMonster(id, context.playerId());
+        return monsterService.getMonster(id, context.requirePlayerId());
     }
 }

@@ -20,7 +20,7 @@ public class InventoryDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return inventoryService.equipItem(context.playerId(), inventoryItemId);
+        return inventoryService.equipItem(context.requirePlayerId(), inventoryItemId);
     }
 
     @DgsMutation
@@ -29,7 +29,7 @@ public class InventoryDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return inventoryService.unequipItem(context.playerId(), inventoryItemId);
+        return inventoryService.unequipItem(context.requirePlayerId(), inventoryItemId);
     }
 
     @DgsMutation
@@ -38,7 +38,7 @@ public class InventoryDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return inventoryService.sellItem(context.playerId(), inventoryItemId);
+        return inventoryService.sellItem(context.requirePlayerId(), inventoryItemId);
     }
 
     @DgsMutation
@@ -47,7 +47,7 @@ public class InventoryDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return inventoryService.enhanceItem(context.playerId(), inventoryItemId);
+        return inventoryService.enhanceItem(context.requirePlayerId(), inventoryItemId);
     }
 
     @DgsMutation
@@ -56,6 +56,6 @@ public class InventoryDataFetcher {
             DgsDataFetchingEnvironment dfe
     ) {
         PlayerContext context = DgsContext.getCustomContext(dfe);
-        return inventoryService.useItem(context.playerId(), inventoryItemId);
+        return inventoryService.useItem(context.requirePlayerId(), inventoryItemId);
     }
 }

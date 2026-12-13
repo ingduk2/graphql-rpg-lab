@@ -1,7 +1,7 @@
 package com.rpg.lab.security;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
-import com.rpg.lab.config.PlayerContextBuilder;
+import com.rpg.lab.exception.ErrorCode;
 import com.rpg.lab.fixture.ItemFixture;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.inventory.Inventory;
@@ -12,6 +12,7 @@ import com.rpg.lab.item.ItemRepository;
 import com.rpg.lab.player.Player;
 import com.rpg.lab.player.PlayerRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
+import com.rpg.lab.testsupport.TestAuth;
 import graphql.ExecutionResult;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,7 @@ public class AuthHoleTest {
     private final PlayerRepository playerRepository;
     private final InventoryRepository inventoryRepository;
     private final ItemRepository itemRepository;
+    private final TestAuth testAuth;
 
     private Player victim;
     private Inventory victimInventory;
@@ -43,11 +45,11 @@ public class AuthHoleTest {
     }
 
     @Test
-    @DisplayName("[구멍] X-Player-Id 헤더만 바꾸면 다른 플레이어의 아이템을 팔 수 있다")
+    @DisplayName("[막힘] 토큰 없이 X-Player-Id 헤더만 보내면 UNAUTHENTICATED")
     void headerSpoofing() {
         InventoryItem victimSword = giveSword();
         HttpHeaders spoofed = new HttpHeaders();
-        spoofed.add(PlayerContextBuilder.X_PLAYER_ID, String.valueOf(victim.getId()));
+        spoofed.add("X-Player-Id", String.valueOf(victim.getId()));   // 예전 방식 그대로 시도
 
         ExecutionResult result = dgsQueryExecutor.execute(
                 """
@@ -55,9 +57,28 @@ public class AuthHoleTest {
                 """.formatted(victimSword.getId()),
                 Collections.emptyMap(), null, spoofed);
 
-        // TODO(25-3): 토큰 없이 헤더만으로는 UNAUTHENTICATED 가 나와야 한다
-        assertThat(result.getErrors()).isEmpty();
-        assertThat(victimInventory.getInventoryItems()).isEmpty();
+        assertThat(result.getErrors().getFirst().getExtensions())
+                .containsEntry("errorCode", ErrorCode.UNAUTHENTICATED.name());
+        assertThat(victimInventory.getInventoryItems()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("[막힘] 내 토큰으로 다른 플레이어의 아이템 행을 팔 수 없다")
+    void sellOthersItemWithOwnToken() {
+        InventoryItem victimSword = giveSword();
+        Player attacker = playerRepository.save(PlayerFixture.create());
+        inventoryRepository.save(Inventory.create(attacker));
+        testAuth.loginAs(attacker);
+
+        ExecutionResult result = dgsQueryExecutor.execute(
+                """
+                mutation { sellItem(inventoryItemId: "%d") { id } }
+                """.formatted(victimSword.getId()),
+                Collections.emptyMap(), null, new HttpHeaders());
+
+        assertThat(result.getErrors().getFirst().getExtensions())
+                .containsEntry("errorCode", ErrorCode.NOT_FOUND.name());
+        assertThat(victimInventory.getInventoryItems()).hasSize(1);
     }
 
     @Test
