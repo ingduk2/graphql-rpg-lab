@@ -1,11 +1,14 @@
 package com.rpg.lab.config;
 
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
-@ConfigurationProperties(prefix = "prg.admin")
+@Validated
+@ConfigurationProperties(prefix = "rpg.admin")
 public record AdminProperties(
         boolean enabled,
-        String name,
-        String password
+        @NotBlank String name,
+        @NotBlank String password
 ) {
 }
