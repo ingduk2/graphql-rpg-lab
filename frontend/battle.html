@@ -396,12 +396,16 @@
     <div class="title">⚔ BATTLE.EXE</div>
     <div class="subtitle">graphql-rpg-lab // turn-based combat test console</div>
 
-    <!-- 플레이어 생성 화면 -->
+    <!-- 로그인 / 플레이어 생성 화면 -->
     <div class="create-screen" id="createScreen">
         <div class="prompt">ENTER YOUR NAME, HERO</div>
         <input type="text" id="playerNameInput" placeholder="HERO NAME" maxlength="20">
         <input type="password" id="playerPasswordInput" placeholder="PASSWORD" maxlength="30">
-        <button onclick="createPlayer()">▶ START GAME</button>
+        <div class="controls" style="margin:0;">
+            <button onclick="login()">▶ LOGIN</button>
+            <button class="flee" onclick="createAndLogin()">+ NEW HERO</button>
+        </div>
+        <div id="authMessage" style="margin-top:12px; color:var(--red); font-size:16px;"></div>
     </div>
 
     <!-- 전투 화면 -->
@@ -504,13 +508,17 @@
 
     </div>
 
-    <div class="footer-note">localhost:8080/graphql — Step 23 Individual Equipment</div>
+    <div class="footer-note">localhost:8080/graphql — Step 25 Auth</div>
 </div>
 
 <script>
+    const TOKEN_KEY = 'rpg_token';
+    const PLAYER_ID_KEY = 'rpg_player_id';
+
+    let token = null;
+
     const API = 'http://localhost:8080/graphql';
     const WS_URL = 'ws://localhost:8080/graphql';
-    const PLAYER_ID_KEY = 'rpg_player_id';
 
     let currentMonsterMaxHp = 100;
     let currentPlayerMaxHp = 100;
@@ -522,19 +530,30 @@
     let allQuests = [];
     let myQuests = [];
 
-    async function graphql(query) {
+    async function graphql(query, variables = {}) {
         const headers = { 'Content-Type': 'application/json' };
-        if (playerId) headers['X-Player-Id'] = playerId;
+        if (token) headers['Authorization'] = `Bearer ${token}`;
         const res = await fetch(API, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ query })
+            body: JSON.stringify({ query, variables })
         });
+
+        if (res.status === 401) {          // 토큰 위조/만료: 필터에서 거절돼 GraphQL 응답이 아님
+            logout('세션이 만료되었습니다. 다시 로그인해주세요.');
+            throw new Error('401');
+        }
+
         const json = await res.json();
         if (json.errors) {
-            const message = json.errors[0].extensions?.userMessage ?? json.errors[0].message;
-            log(message, 'dead');
-            throw new Error(json.errors[0].message);
+            const error = json.errors[0];
+            const message = error.extensions?.userMessage ?? error.message;
+            if (error.extensions?.errorCode === 'UNAUTHENTICATED') {
+                logout(message);
+            } else {
+                log(message, 'dead');
+            }
+            throw Object.assign(new Error(error.message), { userMessage: message });
         }
         return json.data;
     }
@@ -811,14 +830,51 @@
         renderCurrentTab();
     }
 
-    async function createPlayer() {
+    async function login() {
         const name = document.getElementById('playerNameInput').value.trim();
         const password = document.getElementById('playerPasswordInput').value;
         if (!name || !password) return;
-        const data = await graphql(`mutation { createPlayer(input: { name: "${name}", password: "${password}" }) { id name } }`);
-        playerId = data.createPlayer.id;
-        localStorage.setItem(PLAYER_ID_KEY, playerId);
-        showBattleScreen();
+        try {
+            const data = await graphql(
+                `mutation Login($name: String!, $password: String!) {
+                login(name: $name, password: $password) { token playerId }
+            }`,
+                { name, password }
+            );
+            token = data.login.token;
+            playerId = data.login.playerId;
+            localStorage.setItem(TOKEN_KEY, token);
+            localStorage.setItem(PLAYER_ID_KEY, playerId);
+            document.getElementById('authMessage').textContent = '';
+            showBattleScreen();
+        } catch (e) {
+            document.getElementById('authMessage').textContent = e.userMessage ?? '로그인에 실패했습니다.';
+        }
+    }
+
+    async function createAndLogin() {
+        const name = document.getElementById('playerNameInput').value.trim();
+        const password = document.getElementById('playerPasswordInput').value;
+        if (!name || !password) return;
+        try {
+            await graphql(
+                `mutation Create($input: CreatePlayerInput!) { createPlayer(input: $input) { id } }`,
+                { input: { name, password } }
+            );
+            await login();
+        } catch (e) {
+            document.getElementById('authMessage').textContent = e.userMessage ?? '생성에 실패했습니다.';
+        }
+    }
+
+    function logout(message) {
+        token = null;
+        playerId = null;
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(PLAYER_ID_KEY);
+        document.getElementById('battleScreen').style.display = 'none';
+        document.getElementById('createScreen').style.display = 'block';
+        document.getElementById('authMessage').textContent = message ?? '';
     }
 
     async function showBattleScreen() {
@@ -850,10 +906,7 @@
             updateInventoryDisplay(data.player.inventory?.items);
             updateActiveSets(data.player.inventory?.activeSets);
         } catch (e) {
-            localStorage.removeItem(PLAYER_ID_KEY);
-            playerId = null;
-            document.getElementById('battleScreen').style.display = 'none';
-            document.getElementById('createScreen').style.display = 'block';
+            if (token) logout('플레이어 정보를 불러오지 못했습니다.');
         }
     }
 
@@ -1118,14 +1171,14 @@
     }
 
     function init() {
-        const savedId = localStorage.getItem(PLAYER_ID_KEY);
-        if (savedId) {
-            playerId = savedId;
+        token = localStorage.getItem(TOKEN_KEY);
+        playerId = localStorage.getItem(PLAYER_ID_KEY);
+        if (token && playerId) {
             showBattleScreen();
         }
         ['playerNameInput', 'playerPasswordInput'].forEach(id =>
             document.getElementById(id).addEventListener('keydown', e => {
-                if (e.key === 'Enter') createPlayer();
+                if (e.key === 'Enter') login();
             })
         );
     }
