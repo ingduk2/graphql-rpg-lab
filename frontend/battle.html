@@ -846,7 +846,7 @@
             localStorage.setItem(TOKEN_KEY, token);
             localStorage.setItem(PLAYER_ID_KEY, playerId);
             document.getElementById('authMessage').textContent = '';
-            showBattleScreen();
+            showBattleScreen().catch(() => {});
         } catch (e) {
             document.getElementById('authMessage').textContent = e.userMessage ?? '로그인에 실패했습니다.';
         }
@@ -1018,7 +1018,7 @@
         setButtonsDisabled(true);
         log('⚡ AUTO BATTLE START', 'auto');
         const ws = new WebSocket(WS_URL, 'graphql-transport-ws');
-        ws.onopen = () => ws.send(JSON.stringify({ type: 'connection_init', payload: { 'X-Player-Id': playerId } }));
+        ws.onopen = () => ws.send(JSON.stringify({ type: 'connection_init', payload: { token } }));
         ws.onmessage = async (event) => {
             const msg = JSON.parse(event.data);
             if (msg.type === 'connection_ack') {
@@ -1026,7 +1026,7 @@
                     id: '1', type: 'subscribe',
                     payload: {
                         query: `subscription {
-                            battleEvents(playerId: "${playerId}", monsterId: "${monsterId}") {
+                            battleEvents(monsterId: "${monsterId}") {
                                 battleId turn playerDamage monsterDamage
                                 monsterRemainHp playerRemainHp isCritical
                                 monsterDefeated playerDefeated message finished
@@ -1063,6 +1063,12 @@
             }
         };
         ws.onerror = () => { log('websocket connection failed', 'dead'); setButtonsDisabled(false); };
+        ws.onclose = (event) => {
+            if (event.code >= 4400 && event.code < 4500) {
+                log('auto battle: 인증에 실패했습니다', 'dead');
+                setButtonsDisabled(false);
+            }
+        };
     }
 
     let currentLeaderboardSort = 'LEVEL';
@@ -1174,7 +1180,7 @@
         token = localStorage.getItem(TOKEN_KEY);
         playerId = localStorage.getItem(PLAYER_ID_KEY);
         if (token && playerId) {
-            showBattleScreen();
+            showBattleScreen().catch(() => {});   // 인증 실패는 graphql()에서 이미 로그아웃 처리함
         }
         ['playerNameInput', 'playerPasswordInput'].forEach(id =>
             document.getElementById(id).addEventListener('keydown', e => {

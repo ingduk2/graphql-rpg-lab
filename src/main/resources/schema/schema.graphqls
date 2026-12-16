@@ -47,7 +47,7 @@ type Mutation {
 }
 
 type Subscription {
-    battleEvents(playerId: ID!, monsterId: ID!): BattleEvent!
+    battleEvents(monsterId: ID!): BattleEvent!
 }
 
 input CreatePlayerInput {
