@@ -1,6 +1,9 @@
 package com.rpg.lab.player;
 
 import com.netflix.graphql.dgs.*;
+import com.netflix.graphql.dgs.context.DgsContext;
+import com.rpg.lab.config.PlayerContext;
+import com.rpg.lab.exception.ForbiddenException;
 import com.rpg.lab.inventory.InventoryResponse;
 import lombok.RequiredArgsConstructor;
 import org.dataloader.DataLoader;
@@ -19,10 +22,18 @@ public class PlayerDataFetcher {
         return playerService.getPlayers();
     }
 
+    @DgsData(parentType = "Player", field = "gold")
+    public Integer gold(DgsDataFetchingEnvironment dfe) {
+        PlayerResponse player = dfe.getSource();
+        requireOwnerOrAdmin(dfe, player.id());
+        return player.gold();
+    }
+
     @DgsData(parentType = "Player", field = "inventory")
     public CompletableFuture<InventoryResponse> inventory(DgsDataFetchingEnvironment dfe) {
-        DataLoader<Long, InventoryResponse> dataLoader = dfe.getDataLoader("inventories");
         PlayerResponse player = dfe.getSource();
+        requireOwnerOrAdmin(dfe, player.id());
+        DataLoader<Long, InventoryResponse> dataLoader = dfe.getDataLoader("inventories");
         return dataLoader.load(player.id());
     }
 
@@ -44,5 +55,12 @@ public class PlayerDataFetcher {
     @DgsMutation
     public PlayerResponse createPlayer(@InputArgument CreatePlayerInput input) {
         return playerService.createPlayer(input.name(), input.password());
+    }
+
+    private void requireOwnerOrAdmin(DgsDataFetchingEnvironment dfe, Long ownerId) {
+        PlayerContext context = DgsContext.getCustomContext(dfe);
+        if (!context.canAccess(ownerId)) {
+            throw new ForbiddenException("Not allowed to read private fields of player " + ownerId);
+        }
     }
 }

@@ -82,9 +82,11 @@ public class AuthHoleTest {
     }
 
     @Test
-    @DisplayName("[구멍] 인증 없이 player(id)로 다른 플레이어의 골드와 인벤토리를 볼 수 있다")
+    @DisplayName("[막힘] 다른 플레이어를 조회하면 gold, inventory는 FORBIDDEN이고 이름은 보인다")
     void readOthersPrivateFields() {
         giveSword();
+        Player other = playerRepository.save(PlayerFixture.create());
+        testAuth.loginAs(other);
 
         ExecutionResult result = dgsQueryExecutor.execute(
                 """
@@ -92,10 +94,13 @@ public class AuthHoleTest {
                 """.formatted(victim.getId()),
                 Collections.emptyMap(), null, new HttpHeaders());   // 헤더조차 없음
 
-        // TODO(25-4): 본인/ADMIN 이 아니면 gold, inventory 는 FORBIDDEN 이어야 한다
-        assertThat(result.getErrors()).isEmpty();
         Map<String, Object> player = result.<Map<String, Map<String, Object>>>getData().get("player");
-        assertThat(player).containsKeys("gold", "inventory");
+        assertThat(player.get("name")).isEqualTo(victim.getName());
+        assertThat(player.get("gold")).isNull();
+        assertThat(player.get("inventory")).isNull();
+        assertThat(result.getErrors())
+                .hasSize(2)
+                .allSatisfy(e -> assertThat(e.getExtensions()).containsEntry("errorCode", ErrorCode.FORBIDDEN.name()));
     }
 
     private InventoryItem giveSword() {

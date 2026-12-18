@@ -20,7 +20,8 @@ public enum ErrorCode {
     UNAUTHENTICATED("로그인이 필요합니다."),
     INVALID_CREDENTIALS("이름 또는 비밀번호가 올바르지 않습니다."),
     QUERY_TOO_DEEP("요청이 너무 깊게 중첩되어 있습니다."),
-    QUERY_TOO_COMPLEX("요청이 너무 복잡합니다.");
+    QUERY_TOO_COMPLEX("요청이 너무 복잡합니다."),
+    FORBIDDEN("권한이 없습니다.");
 
     private final String userMessage;
 

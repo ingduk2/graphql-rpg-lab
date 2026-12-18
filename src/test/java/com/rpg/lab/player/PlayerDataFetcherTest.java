@@ -4,8 +4,10 @@ import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.rpg.lab.exception.ErrorCode;
 import com.rpg.lab.fixture.PlayerFixture;
+import com.rpg.lab.inventory.Inventory;
 import com.rpg.lab.inventory.InventoryRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
+import com.rpg.lab.testsupport.TestAuth;
 import graphql.ExecutionResult;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +25,7 @@ class PlayerDataFetcherTest {
     private final DgsQueryExecutor dgsQueryExecutor;
     private final PlayerRepository playerRepository;
     private final InventoryRepository inventoryRepository;
+    private final TestAuth testAuth;
 
     @Nested
     class Players {
@@ -93,6 +96,7 @@ class PlayerDataFetcherTest {
         @DisplayName("플레이어 조회 시 gold 가 응답에 담긴다")
         void test3() {
             Player player = playerRepository.save(PlayerFixture.create());
+            testAuth.loginAs(player);
 
             Integer gold = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
                     """
@@ -103,6 +107,35 @@ class PlayerDataFetcherTest {
             );
 
             assertThat(gold).isEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("본인은 자신의 gold 와 inventory 를 볼 수 있다")
+        void test4() {
+            Player me = playerRepository.save(PlayerFixture.create());
+            inventoryRepository.save(Inventory.create(me));
+            testAuth.loginAs(me);
+
+            ExecutionResult result = dgsQueryExecutor.execute(
+                    "{ player(id: \"%d\") { gold inventory { items { name } } } }".formatted(me.getId())
+            );
+
+            assertThat(result.getErrors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("ADMIN 은 다른 플레이어의 gold 와 inventory 를 볼 수 있다")
+        void test5() {
+            Player other = playerRepository.save(PlayerFixture.create());
+            inventoryRepository.save(Inventory.create(other));
+            Player admin =playerRepository.save(PlayerFixture.createAdmin());
+            testAuth.loginAs(admin);
+
+            ExecutionResult result = dgsQueryExecutor.execute(
+                    "{ player(id: \"%d\") { gold inventory { items { name } } } }".formatted(other.getId())
+            );
+
+            assertThat(result.getErrors()).isEmpty();
         }
     }
 

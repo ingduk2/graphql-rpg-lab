@@ -104,7 +104,7 @@ type Player {
     hp: Int!
     maxHp: Int!
     exp: Int!
-    gold: Int!
+    gold: Int
     expToNextLevel: Int!
     stats: Stats!
     inventory: Inventory
