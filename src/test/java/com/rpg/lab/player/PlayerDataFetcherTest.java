@@ -31,33 +31,39 @@ class PlayerDataFetcherTest {
     class Players {
 
         @Test
-        @DisplayName("전체 플레이어 목록을 조회한다")
+        @DisplayName("ADMIN은 전체 플레이어 목록을 조회할 수 있다")
         void test1() {
-            playerRepository.save(PlayerFixture.create());
+            Player player = playerRepository.save(PlayerFixture.create());
+            Player admin = playerRepository.save(PlayerFixture.createAdmin());
+            testAuth.loginAs(admin);
 
             List<String> results = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
-                            """
-                            { players { name } }
-                            """,
+                    "{ players { id name } }",
                     "data.players[*].name",
                     new TypeRef<>() {}
             );
 
-            assertThat(results).hasSize(1);
+            assertThat(results).containsExactlyInAnyOrder(player.getName(), admin.getName());
         }
 
         @Test
-        @DisplayName("플레이어가 없으면 빈 리스트를 반환한다")
+        @DisplayName("일반 플레이어가 전체 목록을 조회하면 FORBIDDEN")
         void test2() {
-            List<String> results = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
-                            """
-                            { players { name }}
-                            """,
-                    "data.players[*].name",
-                    new TypeRef<>() {}
-            );
+            testAuth.loginAs(playerRepository.save(PlayerFixture.create()));
 
-            assertThat(results).isEmpty();
+            ExecutionResult result = dgsQueryExecutor.execute("{ players { id name } }");
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.FORBIDDEN.name());
+        }
+
+        @Test
+        @DisplayName("로그인 없이 전체 목록을 조회하면 UNAUTHENTICATED")
+        void test3() {
+            ExecutionResult result = dgsQueryExecutor.execute("{ players { id name } }");
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.UNAUTHENTICATED.name());
         }
     }
 

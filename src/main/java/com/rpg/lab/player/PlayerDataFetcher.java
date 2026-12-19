@@ -7,6 +7,7 @@ import com.rpg.lab.exception.ForbiddenException;
 import com.rpg.lab.inventory.InventoryResponse;
 import lombok.RequiredArgsConstructor;
 import org.dataloader.DataLoader;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -18,6 +19,7 @@ public class PlayerDataFetcher {
     private final PlayerService playerService;
 
     @DgsQuery
+    @PreAuthorize("hasRole('ADMIN')")
     public List<PlayerResponse> players() {
         return playerService.getPlayers();
     }

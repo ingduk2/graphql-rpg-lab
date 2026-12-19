@@ -6,6 +6,8 @@ import graphql.execution.DataFetcherExceptionHandlerParameters;
 import graphql.execution.DataFetcherExceptionHandlerResult;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.CompletableFuture;
@@ -56,6 +58,14 @@ public class GlobalExceptionHandler extends DefaultDataFetcherExceptionHandler {
 
         if (exception instanceof ForbiddenException e) {
             return CompletableFuture.completedFuture(buildResult(e, ErrorCode.FORBIDDEN, handlerParameters));
+        }
+
+        if (exception instanceof AuthorizationDeniedException e) {
+            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.FORBIDDEN, handlerParameters));
+        }
+
+        if (exception instanceof AuthenticationCredentialsNotFoundException e) {
+            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.UNAUTHENTICATED, handlerParameters));
         }
 
         return CompletableFuture.completedFuture(buildResult(exception, ErrorCode.INTERNAL_ERROR, handlerParameters));
