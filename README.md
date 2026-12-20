@@ -857,8 +857,14 @@
   - GraphiQL에서 인증 필요 쿼리: Headers 탭에 Authorization: Bearer <token>. 구독은 battle.html로 확인
 
 - **25-4.** 인가
-  - 역할 기반: @PreAuthorize로 ADMIN 전용 작업 (Step 26 준비)
-  - 필드 단위: Player.gold, inventory 등은 본인 또는 ADMIN만 조회
+  - 필드 단위: Player.gold, inventory는 본인 또는 ADMIN만 조회, 그 외 FORBIDDEN
+    - 데이터(ownerId)를 봐야 해서 필드 리졸버에서 직접 판정 (Step 24의 필드 분리를 권한 목적으로 사용)
+    - gold를 nullable로 변경: non-null 필드에서 에러가 나면 null이 부모로 전파되어 player 전체가 null이 됨
+  - 역할 기반: players(전체 목록)는 @PreAuthorize("hasRole('ADMIN')")
+    - 역할만 보면 되는 경우는 애노테이션, 데이터를 봐야 하는 경우는 코드
+    - Spring Security 예외(인가 거부/인증 없음)를 FORBIDDEN/UNAUTHENTICATED로 매핑
+  - 막는 것만이 아니라 허용(본인, ADMIN)도 테스트: 전부 막아버리는 버그는 "막힘" 테스트로 못 잡음
+  - AuthHoleTest: 25-1의 구멍 전부 [막힘]
 
 - **25-5.** 에러 응답
   - UNAUTHENTICATED(토큰 없음/만료/위조), FORBIDDEN(권한 없음)을 ErrorCode 형식으로
