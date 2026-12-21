@@ -58,7 +58,8 @@ public class AuthHoleTest {
                 Collections.emptyMap(), null, spoofed);
 
         assertThat(result.getErrors().getFirst().getExtensions())
-                .containsEntry("errorCode", ErrorCode.UNAUTHENTICATED.name());
+                .containsEntry("errorCode", ErrorCode.UNAUTHENTICATED.name())
+                .containsEntry("errorType", ErrorCode.UNAUTHENTICATED.getErrorType().name());
         assertThat(victimInventory.getInventoryItems()).hasSize(1);
     }
 
@@ -77,7 +78,8 @@ public class AuthHoleTest {
                 Collections.emptyMap(), null, new HttpHeaders());
 
         assertThat(result.getErrors().getFirst().getExtensions())
-                .containsEntry("errorCode", ErrorCode.NOT_FOUND.name());
+                .containsEntry("errorCode", ErrorCode.NOT_FOUND.name())
+                .containsEntry("errorType", ErrorCode.NOT_FOUND.getErrorType().name());
         assertThat(victimInventory.getInventoryItems()).hasSize(1);
     }
 

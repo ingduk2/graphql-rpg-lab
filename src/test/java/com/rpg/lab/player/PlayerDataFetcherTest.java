@@ -2,6 +2,7 @@ package com.rpg.lab.player;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
+import com.netflix.graphql.types.errors.ErrorType;
 import com.rpg.lab.exception.ErrorCode;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.inventory.Inventory;
@@ -54,7 +55,8 @@ class PlayerDataFetcherTest {
             ExecutionResult result = dgsQueryExecutor.execute("{ players { id name } }");
 
             assertThat(result.getErrors().getFirst().getExtensions())
-                    .containsEntry("errorCode", ErrorCode.FORBIDDEN.name());
+                    .containsEntry("errorCode", ErrorCode.FORBIDDEN.name())
+                    .containsEntry("errorType", ErrorType.PERMISSION_DENIED.name());
         }
 
         @Test

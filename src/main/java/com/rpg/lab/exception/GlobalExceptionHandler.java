@@ -1,7 +1,7 @@
 package com.rpg.lab.exception;
 
 import com.netflix.graphql.dgs.exceptions.DefaultDataFetcherExceptionHandler;
-import graphql.GraphqlErrorBuilder;
+import com.netflix.graphql.types.errors.TypedGraphQLError;
 import graphql.execution.DataFetcherExceptionHandlerParameters;
 import graphql.execution.DataFetcherExceptionHandlerResult;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,6 @@ public class GlobalExceptionHandler extends DefaultDataFetcherExceptionHandler {
     @Override
     public @NonNull CompletableFuture<DataFetcherExceptionHandlerResult> handleException(@NonNull DataFetcherExceptionHandlerParameters handlerParameters) {
         Throwable exception = handlerParameters.getException();
-        log.error("Unhandled exception in data fetcher: {}", handlerParameters.getPath(), exception);
 
         if (exception instanceof EntityNotFoundException e) {
             return CompletableFuture.completedFuture(buildResult(e, ErrorCode.NOT_FOUND, handlerParameters));
@@ -76,11 +75,18 @@ public class GlobalExceptionHandler extends DefaultDataFetcherExceptionHandler {
             ErrorCode errorCode,
             DataFetcherExceptionHandlerParameters handlerParameters
     ) {
+        if (errorCode == ErrorCode.INTERNAL_ERROR) {
+            log.error("Unhandled exception in data fetcher: {}", handlerParameters.getPath(), e);
+        } else {
+            log.debug("Handled {} at {}: {}", errorCode, handlerParameters.getPath(), e.getMessage());
+        }
+
         String message = errorCode == ErrorCode.INTERNAL_ERROR ? errorCode.getUserMessage() : e.getMessage();
 
         return DataFetcherExceptionHandlerResult.newResult()
-                .error(GraphqlErrorBuilder.newError()
+                .error(TypedGraphQLError.newBuilder()
                         .message(message)
+                        .errorType(errorCode.getErrorType())
                         .extensions(errorCode.toExtensions())
                         .path(handlerParameters.getPath())
                         .build()

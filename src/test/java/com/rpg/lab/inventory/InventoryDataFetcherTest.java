@@ -79,7 +79,8 @@ class InventoryDataFetcherTest {
 
             assertThat(result.getErrors().getFirst().getExtensions())
                     .containsEntry("errorCode", ErrorCode.INVALID_ITEM_OPERATION.name())
-                    .containsEntry("userMessage", ErrorCode.INVALID_ITEM_OPERATION.getUserMessage());
+                    .containsEntry("userMessage", ErrorCode.INVALID_ITEM_OPERATION.getUserMessage())
+                    .containsEntry("errorType", ErrorCode.INVALID_ITEM_OPERATION.getErrorType().name());
         }
 
         @Test
@@ -205,7 +206,8 @@ class InventoryDataFetcherTest {
             );
 
             assertThat(result.getErrors().getFirst().getExtensions())
-                    .containsEntry("errorCode", ErrorCode.INSUFFICIENT_GOLD.name());
+                    .containsEntry("errorCode", ErrorCode.INSUFFICIENT_GOLD.name())
+                    .containsEntry("errorType", ErrorCode.INSUFFICIENT_GOLD.getErrorType().name());
         }
 
         @Test
