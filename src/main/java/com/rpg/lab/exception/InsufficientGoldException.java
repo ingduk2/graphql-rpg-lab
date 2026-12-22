@@ -1,7 +1,7 @@
 package com.rpg.lab.exception;
 
-public class InsufficientGoldException extends RuntimeException {
+public class InsufficientGoldException extends BusinessException {
     public InsufficientGoldException(String message) {
-        super(message);
+        super(ErrorCode.INSUFFICIENT_GOLD, message);
     }
 }

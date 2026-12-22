@@ -19,55 +19,21 @@ public class GlobalExceptionHandler extends DefaultDataFetcherExceptionHandler {
     @Override
     public @NonNull CompletableFuture<DataFetcherExceptionHandlerResult> handleException(@NonNull DataFetcherExceptionHandlerParameters handlerParameters) {
         Throwable exception = handlerParameters.getException();
+        ErrorCode errorCode = resolveErrorCode(exception);
+        return CompletableFuture.completedFuture(buildResult(exception, errorCode, handlerParameters));
+    }
 
-        if (exception instanceof EntityNotFoundException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.NOT_FOUND, handlerParameters));
+    private ErrorCode resolveErrorCode(Throwable exception) {
+        if (exception instanceof BusinessException e) {
+            return e.getErrorCode();
         }
-
-        if (exception instanceof PrerequisiteQuestNotCompletedException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.PREREQUISITE_NOT_COMPLETED, handlerParameters));
+        if (exception instanceof AuthorizationDeniedException) {
+            return ErrorCode.FORBIDDEN;
         }
-
-        if (exception instanceof InsufficientGoldException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.INSUFFICIENT_GOLD, handlerParameters));
+        if (exception instanceof AuthenticationCredentialsNotFoundException) {
+            return ErrorCode.UNAUTHENTICATED;
         }
-
-        if (exception instanceof HpAlreadyFullException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.HP_ALREADY_FULL, handlerParameters));
-        }
-
-        if (exception instanceof InvalidItemOperationException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.INVALID_ITEM_OPERATION, handlerParameters));
-        }
-        if (exception instanceof MaxEnhanceLevelException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.MAX_ENHANCE_LEVEL, handlerParameters));
-        }
-
-        if (exception instanceof DuplicatePlayerNameException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.DUPLICATE_PLAYER_NAME, handlerParameters));
-        }
-
-        if (exception instanceof InvalidCredentialsException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.INVALID_CREDENTIALS, handlerParameters));
-        }
-
-        if (exception instanceof UnauthenticatedException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.UNAUTHENTICATED, handlerParameters));
-        }
-
-        if (exception instanceof ForbiddenException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.FORBIDDEN, handlerParameters));
-        }
-
-        if (exception instanceof AuthorizationDeniedException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.FORBIDDEN, handlerParameters));
-        }
-
-        if (exception instanceof AuthenticationCredentialsNotFoundException e) {
-            return CompletableFuture.completedFuture(buildResult(e, ErrorCode.UNAUTHENTICATED, handlerParameters));
-        }
-
-        return CompletableFuture.completedFuture(buildResult(exception, ErrorCode.INTERNAL_ERROR, handlerParameters));
+        return ErrorCode.INTERNAL_ERROR;
     }
 
     private DataFetcherExceptionHandlerResult buildResult(

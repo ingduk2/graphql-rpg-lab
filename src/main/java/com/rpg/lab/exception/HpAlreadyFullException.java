@@ -1,7 +1,7 @@
 package com.rpg.lab.exception;
 
-public class HpAlreadyFullException extends RuntimeException {
+public class HpAlreadyFullException extends BusinessException {
     public HpAlreadyFullException(String message) {
-        super(message);
+        super(ErrorCode.HP_ALREADY_FULL, message);
     }
 }
