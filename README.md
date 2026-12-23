@@ -867,18 +867,33 @@
   - AuthHoleTest: 25-1의 구멍 전부 [막힘]
 
 - **25-5.** 에러 응답
-  - UNAUTHENTICATED(토큰 없음/만료/위조), FORBIDDEN(권한 없음)을 ErrorCode 형식으로
+  - ErrorCode마다 errorType 지정: BAD_REQUEST(요청 자체가 틀림), FAILED_PRECONDITION(지금 상태에선 불가),
+    NOT_FOUND, UNAUTHENTICATED, PERMISSION_DENIED, INTERNAL
+  - GraphqlErrorBuilder → TypedGraphQLError: 표준 빌더는 DGS errorType 키를 채우지 않아
+    모든 비즈니스 에러가 UNAVAILABLE/SERVICE_ERROR(서버 장애)로 분류되고 있었음 (25-1에서 발견)
+  - DgsQueryExecutor 테스트는 직렬화 전 객체를 받으므로 extensions에 직접 기록되는 방식이어야 검증 가능
+  - INTERNAL_ERROR만 ERROR 로그, 처리된 비즈니스 예외는 DEBUG
+  - BusinessException 공통 부모: 예외가 ErrorCode를 직접 보유, 핸들러 instanceof 11개 → 외부 예외 2개
+    (25-2의 핸들러 분기 누락 같은 실수가 구조적으로 불가능)
 
-- **25-6.** HTML
-  - 로그인 화면, 토큰 저장, Authorization 헤더 및 WS payload 전송
+- **25-6.** HTML: 25-3에서 함께 진행 (로그인 화면, Bearer 헤더, variables, WS connection_init 토큰)
 
 - **25-7.** 마무리
-  - 25-1의 구멍이 전부 막혔는지 확인, 학습 포인트 정리
+  - AuthHoleTest 전부 [막힘]
+    - 헤더 위조 → UNAUTHENTICATED / 내 토큰으로 타인 행 → NOT_FOUND
+    - battleEvents(playerId) → 인자 제거, 토큰 없으면 4401
+    - 타인 gold/inventory → FORBIDDEN (이름 등 공개 필드는 유지)
+    - 잘못된 헤더로 HTTP 500 → 헤더 자체를 읽지 않음
 
 **학습 포인트**
 - 클라이언트가 보낸 "나는 누구다"를 그대로 믿으면 안 된다. 서명된 토큰으로 서버가 검증한다
 - 인증(누구냐)과 인가(뭘 할 수 있냐)는 다른 문제다
 - GraphQL은 엔드포인트가 하나라 URL 단위 권한 설정이 안 통한다. 리졸버/필드 단위로 인가해야 한다
+- JWT는 서명이지 암호화가 아니다. payload는 누구나 읽을 수 있으니 민감 정보는 넣지 않는다
+- 로그인 실패는 이름 없음/비밀번호 틀림을 같은 응답으로 (계정 열거 방지)
+- 테스트 도구가 실제 경로를 거치는지 확인해야 한다 (DgsQueryExecutor는 Security 필터를 거치지 않음, 설정 바인딩은 record 직접 생성으로 우회됨)
+- 막는 테스트만 있으면 전부 막아버리는 버그를 못 잡는다. 허용 케이스도 테스트한다
+- non-null 필드에서 에러가 나면 null이 부모로 전파된다. 숨길 수 있는 필드는 nullable로
 
 ---
 
