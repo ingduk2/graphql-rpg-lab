@@ -20,6 +20,9 @@ type Query {
 
     # Achievement
     myAchievements: [AchievementResponse!]!
+
+    # Admin
+    adminStats: AdminStats!
 }
 
 type Mutation {
@@ -253,4 +256,22 @@ enum AchievementType {
 type LoginResponse {
     token: String!
     playerId: ID!
+}
+
+type AdminStats {
+    playerCount: Int!
+    totalKills: Int!
+    levelDistribution: [LevelCount!]!
+    itemOwnership: [ItemOwnership!]!
+}
+
+type LevelCount {
+    level: Int!
+    playerCount: Int!
+}
+
+type ItemOwnership {
+    itemName: String!
+    ownerCount: Int!
+    totalQuantity: Int!
 }
