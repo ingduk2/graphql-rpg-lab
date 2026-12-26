@@ -46,8 +46,4 @@ public class Monster {
         monster.expReward = expReward;
         return monster;
     }
-
-    public void syncHp(int hp) {
-        this.hp = hp;
-    }
 }
