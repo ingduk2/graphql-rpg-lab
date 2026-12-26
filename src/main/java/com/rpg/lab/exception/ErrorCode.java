@@ -24,6 +24,7 @@ public enum ErrorCode {
     DUPLICATE_PLAYER_NAME("이미 사용 중인 이름입니다.", ErrorType.BAD_REQUEST),
     QUERY_TOO_DEEP("요청이 너무 깊게 중첩되어 있습니다.", ErrorType.BAD_REQUEST),
     QUERY_TOO_COMPLEX("요청이 너무 복잡합니다.", ErrorType.BAD_REQUEST),
+    INVALID_INPUT("입력값이 올바르지 않습니다.", ErrorType.BAD_REQUEST),
 
     // 인증/인가
     UNAUTHENTICATED("로그인이 필요합니다.", ErrorType.UNAUTHENTICATED),
