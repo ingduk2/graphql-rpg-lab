@@ -5,6 +5,7 @@ import com.rpg.lab.player.Player;
 import com.rpg.lab.player.PlayerReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -28,5 +29,19 @@ public class MonsterService {
         ScaledMonster scaledMonster = monsterScaler.scale(monster, player.getLevel());
 
         return MonsterResponse.from(monster, scaledMonster);
+    }
+
+    @Transactional
+    public Monster createMonster(MonsterInput input) {
+        Monster monster = Monster.create(input.name(), input.hp(), input.attackPower(), input.expReward());
+        return monsterRepository.save(monster);
+    }
+
+    @Transactional
+    public Monster updateMonster(Long id, MonsterInput input) {
+        Monster monster = monsterRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Monster not found: " + id));
+        monster.update(input.name(), input.hp(), input.attackPower(), input.expReward());
+        return monster;
     }
 }

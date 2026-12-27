@@ -47,6 +47,10 @@ type Mutation {
 
     # Auth
     login(name: String!, password: String!): LoginResponse!
+
+    # Admin
+    createMonster(input: MonsterInput!): Monster!
+    updateMonster(id: ID!, input: MonsterInput!): Monster!
 }
 
 type Subscription {
@@ -274,4 +278,11 @@ type ItemOwnership {
     itemName: String!
     ownerCount: Int!
     totalQuantity: Int!
+}
+
+input MonsterInput {
+    name: String!
+    hp: Int!
+    attackPower: Int!
+    expReward: Int!
 }

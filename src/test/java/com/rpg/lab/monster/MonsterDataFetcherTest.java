@@ -2,6 +2,8 @@ package com.rpg.lab.monster;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
+import com.netflix.graphql.types.errors.ErrorType;
+import com.rpg.lab.exception.ErrorCode;
 import com.rpg.lab.fixture.MonsterFixture;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.player.Player;
@@ -105,6 +107,90 @@ class MonsterDataFetcherTest {
             );
 
             assertThat(result.getErrors()).isNotEmpty();
+        }
+    }
+
+    @Nested
+    class AdminMutation {
+
+        private static final String CREATE = """
+                mutation { createMonster(input: { name: "트롤", hp: %d, attackPower: 30, expReward: 150 }) { id name hp maxHp } }
+                """;
+
+        private Player admin;
+
+        @BeforeEach
+        void setUp() {
+            admin = playerRepository.save(PlayerFixture.createAdmin());
+        }
+
+        @Test
+        @DisplayName("ADMIN은 몬스터를 생성할 수 있다")
+        void test1() {
+            testAuth.loginAs(admin);
+
+            String name = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
+                    CREATE.formatted(200),
+                    "data.createMonster.name",
+                    String.class
+            );
+
+            assertThat(name).isEqualTo("트롤");
+        }
+
+        @Test
+        @DisplayName("일반 플레이어는 몬스터를 생성할 수 없다")
+        void test2() {
+            testAuth.loginAs(player);
+
+            ExecutionResult result = dgsQueryExecutor.execute(CREATE.formatted(200));
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.FORBIDDEN.name());
+        }
+
+        @Test
+        @DisplayName("hp가 1 미만이면 INVALID_INPUT")
+        void test3() {
+            testAuth.loginAs(admin);
+
+            ExecutionResult result = dgsQueryExecutor.execute(CREATE.formatted(0));
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.INVALID_INPUT.name())
+                    .containsEntry("errorType", ErrorType.BAD_REQUEST.name());
+        }
+
+        @Test
+        @DisplayName("ADMIN 은 몬스터를 수정할 수 있다")
+        void test4() {
+            Monster slime = monsterRepository.save(MonsterFixture.createSlime());
+            testAuth.loginAs(admin);
+
+            Integer hp = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
+                    """
+                    mutation { updateMonster(id: "%d", input: { name: "킹슬라임", hp: 300, attackPower: 10, expReward: 50 }) { hp } }
+                    """.formatted(slime.getId()),
+                    "data.updateMonster.hp",
+                    Integer.class
+            );
+
+            assertThat(hp).isEqualTo(300);
+        }
+
+        @Test
+        @DisplayName("없는 몬스터를 수정하면 NOT_FOUND")
+        void test5() {
+            testAuth.loginAs(admin);
+
+            ExecutionResult result = dgsQueryExecutor.execute(
+                """
+                mutation { updateMonster(id: "999", input: { name: "x", hp: 1, attackPower: 0, expReward: 0 }) { id } }
+                """
+            );
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.NOT_FOUND.name());
         }
     }
 }
