@@ -1,5 +1,6 @@
 package com.rpg.lab.shop;
 
+import com.rpg.lab.exception.InvalidInputException;
 import com.rpg.lab.item.Item;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -26,13 +27,16 @@ public class ShopItem {
     private int price;
 
     public static ShopItem create(Item item, int price) {
-        if (price <= 0) {
-            throw new IllegalArgumentException("price must be positive: " + price);
-        }
-
         ShopItem shopItem = new ShopItem();
         shopItem.item = Objects.requireNonNull(item);
-        shopItem.price = price;
+        shopItem.changePrice(price);
         return shopItem;
+    }
+
+    public void changePrice(int price) {
+        if (price < 1) {
+            throw new InvalidInputException("Shop item price must be at least 1: " + price);
+        }
+        this.price = price;
     }
 }
