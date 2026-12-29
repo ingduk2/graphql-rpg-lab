@@ -2,6 +2,8 @@ package com.rpg.lab.shop;
 
 import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
+import com.netflix.graphql.types.errors.ErrorType;
+import com.rpg.lab.exception.ErrorCode;
 import com.rpg.lab.fixture.ItemFixture;
 import com.rpg.lab.fixture.PlayerFixture;
 import com.rpg.lab.inventory.Inventory;
@@ -139,4 +141,68 @@ class ShopDataFetcherTest {
         }
     }
 
+    @Nested
+    class UpdateShopItemPrice {
+
+        private static final String MUTATION = """
+            mutation { updateShopItemPrice(shopItemId: "%d", price: %d) { id price } }
+            """;
+
+        private ShopItem shopItem;
+
+        @BeforeEach
+        void setUp() {
+            Item potion = itemRepository.save(ItemFixture.createPotionItem());
+            shopItem =shopItemRepository.save(ShopItem.create(potion, 30));
+        }
+
+        @Test
+        @DisplayName("ADMIN은 상점 아이템 가격을 변경할 수 있다")
+        void test1() {
+            testAuth.loginAs(playerRepository.save(PlayerFixture.createAdmin()));
+
+            Integer price = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
+                    MUTATION.formatted(shopItem.getId(), 50),
+                    "data.updateShopItemPrice.price",
+                    Integer.class
+            );
+
+            assertThat(price).isEqualTo(50);
+        }
+
+        @Test
+        @DisplayName("일반 플레이어는 가격을 변경할 수 없다")
+        void test2() {
+            testAuth.loginAs(playerRepository.save(PlayerFixture.create()));
+
+            ExecutionResult result = dgsQueryExecutor.execute(MUTATION.formatted(shopItem.getId(), 50));
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.FORBIDDEN.name());
+        }
+
+        @Test
+        @DisplayName("가격이 1 미만이면 INVALID_INPUT")
+        void test3() {
+            testAuth.loginAs(playerRepository.save(PlayerFixture.createAdmin()));
+
+            ExecutionResult result = dgsQueryExecutor.execute(MUTATION.formatted(shopItem.getId(), 0));
+
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.INVALID_INPUT.name())
+                    .containsEntry("errorType", ErrorType.BAD_REQUEST.name());
+        }
+
+        @Test
+        @DisplayName("없는 상점 아이템이면 NOT_FOUND")
+        void test4() {
+            testAuth.loginAs(playerRepository.save(PlayerFixture.createAdmin()));
+
+            ExecutionResult result = dgsQueryExecutor.execute(MUTATION.formatted(999L, 50));
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.NOT_FOUND.name());
+        }
+    }
 }

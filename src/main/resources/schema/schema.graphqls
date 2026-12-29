@@ -51,6 +51,7 @@ type Mutation {
     # Admin
     createMonster(input: MonsterInput!): Monster!
     updateMonster(id: ID!, input: MonsterInput!): Monster!
+    updateShopItemPrice(shopItemId: ID!, price: Int!): ShopItemResponse!
 }
 
 type Subscription {

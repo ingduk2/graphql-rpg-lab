@@ -45,4 +45,12 @@ public class ShopService {
         
         return InventoryResponse.from(inventory);
     }
+
+    @Transactional
+    public ShopItemResponse updateShopItemPrice(Long shopItemId, int price) {
+        ShopItem shopItem = shopItemRepository.findById(shopItemId)
+                .orElseThrow(() -> new EntityNotFoundException("ShopItem not found: " + shopItemId));
+        shopItem.changePrice(price);
+        return ShopItemResponse.from(shopItem);
+    }
 }
