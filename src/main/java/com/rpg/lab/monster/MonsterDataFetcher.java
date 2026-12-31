@@ -46,4 +46,19 @@ public class MonsterDataFetcher {
         Monster monster = monsterService.updateMonster(id, input);
         return MonsterResponse.from(monster);
     }
+
+    @DgsQuery
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<MonsterDropResponse> monsterDrops() {
+        return monsterService.getMonsterDrops();
+    }
+
+    @DgsMutation
+    @PreAuthorize("hasRole('ADMIN')")
+    public MonsterDropResponse updateDropRate(
+            @InputArgument Long monsterDropId,
+            @InputArgument Double dropRate
+    ) {
+        return monsterService.updateDropRate(monsterDropId, dropRate);
+    }
 }

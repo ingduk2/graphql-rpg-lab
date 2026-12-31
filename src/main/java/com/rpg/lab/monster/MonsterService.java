@@ -14,6 +14,7 @@ import java.util.List;
 public class MonsterService {
 
     private final MonsterRepository monsterRepository;
+    private final MonsterDropRepository monsterDropRepository;
     private final PlayerReader playerReader;
     private final MonsterScaler monsterScaler;
 
@@ -43,5 +44,22 @@ public class MonsterService {
                 .orElseThrow(() -> new EntityNotFoundException("Monster not found: " + id));
         monster.update(input.name(), input.hp(), input.attackPower(), input.expReward());
         return monster;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MonsterDropResponse> getMonsterDrops() {
+        return monsterDropRepository.findAllWithMonsterAndItem().stream()
+                .map(MonsterDropResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public MonsterDropResponse updateDropRate(Long monsterDropId, double dropRate) {
+        MonsterDrop drop = monsterDropRepository.findById(monsterDropId)
+                .orElseThrow(() -> new EntityNotFoundException("MonsterDrop not found: " + monsterDropId));
+
+        drop.changeDropRate(dropRate);
+
+        return MonsterDropResponse.from(drop);
     }
 }

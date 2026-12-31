@@ -8,6 +8,7 @@ type Query {
     # Monster
     monsters: [Monster!]!
     monster(id: ID!): Monster
+    monsterDrops: [MonsterDrop!]!
 
     # Quest
     quests: [Quest!]!
@@ -36,6 +37,7 @@ type Mutation {
     buyItem(shopItemId: ID!): Inventory!
     enhanceItem(inventoryItemId: ID!): EnhanceItemResponse!
     useItem(inventoryItemId: ID!): UseItemResponse!
+    updateDropRate(monsterDropId: ID!, dropRate: Float!): MonsterDrop!
 
     # Quest
     acceptQuest(questId: ID!): PlayerQuest!
@@ -286,4 +288,12 @@ input MonsterInput {
     hp: Int!
     attackPower: Int!
     expReward: Int!
+}
+
+type MonsterDrop {
+    id: ID!
+    monsterId: ID!
+    monsterName: String!
+    itemName: String!
+    dropRate: Float!
 }

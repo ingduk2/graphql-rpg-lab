@@ -4,8 +4,11 @@ import com.jayway.jsonpath.TypeRef;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.netflix.graphql.types.errors.ErrorType;
 import com.rpg.lab.exception.ErrorCode;
+import com.rpg.lab.fixture.ItemFixture;
 import com.rpg.lab.fixture.MonsterFixture;
 import com.rpg.lab.fixture.PlayerFixture;
+import com.rpg.lab.item.Item;
+import com.rpg.lab.item.ItemRepository;
 import com.rpg.lab.player.Player;
 import com.rpg.lab.player.PlayerRepository;
 import com.rpg.lab.testsupport.IntegrationTest;
@@ -30,6 +33,8 @@ class MonsterDataFetcherTest {
     private final DgsQueryExecutor dgsQueryExecutor;
     private final MonsterRepository monsterRepository;
     private final PlayerRepository playerRepository;
+    private final ItemRepository itemRepository;
+    private final MonsterDropRepository monsterDropRepository;
     private final TestAuth testAuth;
 
     private Player player;
@@ -188,6 +193,90 @@ class MonsterDataFetcherTest {
                 mutation { updateMonster(id: "999", input: { name: "x", hp: 1, attackPower: 0, expReward: 0 }) { id } }
                 """
             );
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.NOT_FOUND.name());
+        }
+    }
+
+    @Nested
+    class DropRate {
+
+        private static final String UPDATE = """
+            mutation { updateDropRate(monsterDropId: "%d", dropRate: %s) { id dropRate } }
+            """;
+
+        private MonsterDrop drop;
+
+        @BeforeEach
+        void setUp() {
+            Monster slime = monsterRepository.save(MonsterFixture.createSlime());
+            Item sword = itemRepository.save(ItemFixture.createSwordItem());
+            drop = monsterDropRepository.save(MonsterDrop.create(slime, sword, 0.5));
+        }
+
+        @Test
+        @DisplayName("ADMIN 은 드랍 목록을 몬스터/아이템 이름과 함꼐 조회할 수 있다")
+        void test1() {
+            Player admin = playerRepository.save(PlayerFixture.createAdmin());
+            testAuth.loginAs(admin);
+
+            List<String> itemNames = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
+                    "{ monsterDrops { id monsterName itemName dropRate } }",
+                    "data.monsterDrops[?(@.id=='%d')].itemName".formatted(drop.getId()),
+                    new TypeRef<>() {}
+            );
+
+            assertThat(itemNames).containsExactly(drop.getItem().getName());
+        }
+
+        @Test
+        @DisplayName("ADMIN은 드랍률을 변경할 수 있다")
+        void test2() {
+            Player admin = playerRepository.save(PlayerFixture.createAdmin());
+            testAuth.loginAs(admin);
+
+            Double dropRate = dgsQueryExecutor.executeAndExtractJsonPathAsObject(
+                    UPDATE.formatted(drop.getId(), "0.2"),
+                    "data.updateDropRate.dropRate",
+                    Double.class
+            );
+
+            assertThat(dropRate).isEqualTo(0.2);
+        }
+
+        @Test
+        @DisplayName("일반 플레이어는 드랍률을 변경할 수 없다")
+        void test3() {
+            Player player = playerRepository.save(PlayerFixture.create());
+            testAuth.loginAs(player);
+
+            ExecutionResult result = dgsQueryExecutor.execute(UPDATE.formatted(drop.getId(), "0.2"));
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.FORBIDDEN.name());
+        }
+
+        @Test
+        @DisplayName("드랍률이 1.0 . 넘으면 INVALID_INPUT")
+        void test4() {
+            Player admin = playerRepository.save(PlayerFixture.createAdmin());
+            testAuth.loginAs(admin);
+
+            ExecutionResult result = dgsQueryExecutor.execute(UPDATE.formatted(drop.getId(), "1.5"));
+
+            assertThat(result.getErrors().getFirst().getExtensions())
+                    .containsEntry("errorCode", ErrorCode.INVALID_INPUT.name())
+                    .containsEntry("errorType", ErrorType.BAD_REQUEST.name());
+        }
+
+        @Test
+        @DisplayName("없는 드랍이면 NOT_FOUND")
+        void test5() {
+            Player admin = playerRepository.save(PlayerFixture.createAdmin());
+            testAuth.loginAs(admin);
+
+            ExecutionResult result = dgsQueryExecutor.execute(UPDATE.formatted(999L, "0.2"));
 
             assertThat(result.getErrors().getFirst().getExtensions())
                     .containsEntry("errorCode", ErrorCode.NOT_FOUND.name());
