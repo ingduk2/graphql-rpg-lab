@@ -2,6 +2,7 @@ package com.rpg.lab.inventory;
 
 import com.rpg.lab.common.RandomProvider;
 import com.rpg.lab.exception.EntityNotFoundException;
+import com.rpg.lab.exception.InvalidInputException;
 import com.rpg.lab.exception.InvalidItemOperationException;
 import com.rpg.lab.exception.MaxEnhanceLevelException;
 import com.rpg.lab.fixture.InventoryFixture;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -658,6 +661,60 @@ class InventoryTest {
 
             assertThatThrownBy(() -> inventory.useItem(999L))
                     .isInstanceOf(EntityNotFoundException.class);
+        }
+    }
+
+    @Nested
+    class AddItemWithQuantity {
+
+        private Inventory inventory;
+
+        @BeforeEach
+        void setUp() {
+            inventory = Inventory.create(PlayerFixture.create());
+        }
+
+        @Test
+        @DisplayName("소모품 3개를 지급하면 한 행에 수량 3으로 쌓인다")
+        void test1() {
+            Item potion = ItemFixture.createPotionItemWithId();
+
+            inventory.addItem(potion, 3);
+
+            assertThat(inventory.getInventoryItems()).hasSize(1);
+            assertThat(inventory.getInventoryItems().getFirst().getQuantity()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("장비 2개를 지급하면 개별 행 2개가 생긴다")
+        void test2() {
+            Item sword = ItemFixture.createSwordItemWithId();
+
+            List<InventoryItem> added = inventory.addItem(sword, 2);
+
+            assertThat(inventory.getInventoryItems()).hasSize(2);
+            assertThat(added).hasSize(2).doesNotHaveDuplicates();
+            assertThat(added).allSatisfy(it -> assertThat(it.getQuantity()).isEqualTo(1));
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {0, -1, 100})
+        @DisplayName("수량이 1 ~ 99를 벗어나면 거부하고 아무것도 추가되지 않는다")
+        void test3(int quantity) {
+            Item potion = ItemFixture.createPotionItemWithId();
+
+            assertThatThrownBy(() -> inventory.addItem(potion, quantity))
+                    .isInstanceOf(InvalidInputException.class);
+            assertThat(inventory.getInventoryItems()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("경계값 1 개와 99개는 허용된다")
+        void test4() {
+            inventory.addItem(ItemFixture.createSwordItemWithId(), 1);
+            inventory.addItem(ItemFixture.createPotionItemWithId(), 99);
+
+            assertThat(inventory.getInventoryItems()).hasSize(2);
         }
     }
 }

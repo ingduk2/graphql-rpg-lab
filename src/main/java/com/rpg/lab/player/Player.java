@@ -1,6 +1,7 @@
 package com.rpg.lab.player;
 
 import com.rpg.lab.exception.InsufficientGoldException;
+import com.rpg.lab.exception.InvalidInputException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -108,7 +109,15 @@ public class Player {
     }
 
     public void gainGold(int amount) {
-        this.gold += amount;
+        if (amount < 0) {
+            throw new InvalidInputException("Gold amount must not be negative: " + amount);
+        }
+
+        try {
+            this.gold = Math.addExact(this.gold, amount);
+        } catch (ArithmeticException e) {
+            throw new InvalidInputException("Gold overflow: " + this.gold + " + " + amount);
+        }
     }
 
     public void spendGold(int amount) {

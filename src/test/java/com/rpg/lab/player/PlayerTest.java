@@ -1,6 +1,7 @@
 package com.rpg.lab.player;
 
 import com.rpg.lab.exception.InsufficientGoldException;
+import com.rpg.lab.exception.InvalidInputException;
 import com.rpg.lab.fixture.PlayerFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -113,6 +114,51 @@ class PlayerTest {
             player.gainGold(30);
 
             assertThat(player.getGold()).isEqualTo(80);
+        }
+
+        @Test
+        @DisplayName("골드를 지급하면 더해진다")
+        void test2() {
+            Player player = PlayerFixture.create();
+            int before = player.getGold();
+
+            player.gainGold(100);
+
+            assertThat(player.getGold()).isEqualTo(before + 100);
+        }
+
+        @Test
+        @DisplayName("0 지급은 허용하고 골드는 그대로다")
+        void test3() {
+            Player player = PlayerFixture.create();
+            int before = player.getGold();
+
+            player.gainGold(0);
+
+            assertThat(player.getGold()).isEqualTo(before);
+        }
+
+        @Test
+        @DisplayName("음수 지급은 거부하고 골드는 그대로다")
+        void test4() {
+            Player player = PlayerFixture.create();
+            int before = player.getGold();
+
+            assertThatThrownBy(() -> player.gainGold(-1))
+                    .isInstanceOf(InvalidInputException.class);
+            assertThat(player.getGold()).isEqualTo(before);
+        }
+
+        @Test
+        @DisplayName("int 범위를 넘으면 거부하고 골드는 그대로다")
+        void test5() {
+            Player player = PlayerFixture.create();
+            player.gainGold(Integer.MAX_VALUE - player.getGold());
+            assertThat(player.getGold()).isEqualTo(Integer.MAX_VALUE);
+
+            assertThatThrownBy(() -> player.gainGold(1))
+                    .isInstanceOf(InvalidInputException.class);
+            assertThat(player.getGold()).isEqualTo(Integer.MAX_VALUE);
         }
     }
 

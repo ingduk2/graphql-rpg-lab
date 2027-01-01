@@ -2,6 +2,7 @@ package com.rpg.lab.inventory;
 
 import com.rpg.lab.common.RandomProvider;
 import com.rpg.lab.exception.EntityNotFoundException;
+import com.rpg.lab.exception.InvalidInputException;
 import com.rpg.lab.exception.InvalidItemOperationException;
 import com.rpg.lab.exception.MaxEnhanceLevelException;
 import com.rpg.lab.item.Item;
@@ -147,6 +148,19 @@ public class Inventory {
 
         removeOne(target);
         return target.getItem().getHealAmount();
+    }
+
+    public List<InventoryItem> addItem(Item item, int quantity) {
+        if (quantity < 1 || quantity > 99) {
+            throw new InvalidInputException("Quantity must be between 1 and 99: " + quantity);
+        }
+
+        List<InventoryItem> added = new ArrayList<>();
+        for (int i = 0; i < quantity; i++) {
+            added.add(addItem(item));
+        }
+
+        return added;
     }
 
     private Map<ItemSetType, Long> equippedSetCounts() {
