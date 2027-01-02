@@ -54,6 +54,8 @@ type Mutation {
     createMonster(input: MonsterInput!): Monster!
     updateMonster(id: ID!, input: MonsterInput!): Monster!
     updateShopItemPrice(shopItemId: ID!, price: Int!): ShopItemResponse!
+    grantGold(playerId: ID!, amount: Int!): Player!
+    grantItem(playerId: ID!, itemId: ID!, quantity: Int!): Player!
 }
 
 type Subscription {
