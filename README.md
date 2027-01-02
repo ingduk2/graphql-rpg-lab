@@ -921,7 +921,13 @@
   - (메모) Monster.hp와 maxHp는 항상 같은 값. 정리 시 스키마/스케일링 영향 확인 필요
 
 - **26-3.** 플레이어 관리
-  - 골드/아이템 지급, 플레이어 상세 조회 (25-4의 ADMIN 필드 인가 활용)
+  - 골드 지급, 아이템 N개 지급 (ADMIN 전용), 반환은 Player → 필요한 필드만 선택
+  - 상세 조회는 새로 만들지 않음: Step 25 필드 단위 인가(본인 또는 ADMIN)로 이미 가능 → 테스트로 고정
+  - 기존 gainGold에 검증 추가 (음수 거부, int 오버플로우 → INVALID_INPUT)
+    - addGold를 따로 만들었다가 합침: 판매와 지급이 다른 경로면 판매 쪽이 검증 없이 뚫림
+  - Inventory.addItem(item, quantity): 기존 addItem 반복 → 소모품 합산/장비 개별 행 규칙 그대로 재사용
+  - 실수 기록: 단위 테스트에서 id 없는 소모품 → 합산 비교에서 NPE (WithId 픽스처로 통일),
+    Player.inventory가 Inventory 타입인 걸 놓치고 items 없이 쿼리 → FieldUndefined
 
 - **26-4.** 어드민 화면 (admin.html)
   - battle.html과 분리, ADMIN 로그인만 진입
